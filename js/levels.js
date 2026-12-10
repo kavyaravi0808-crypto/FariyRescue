@@ -86,6 +86,37 @@
         '#k#...*.......hF#',
         '#################'
       ]
+    },
+
+    /* ---------------------------------------------------------------- 4 */
+    {
+      id: 4, name: 'Crystal Cave Challenge', difficulty: 'medium', theme: 'cave',
+      story: 'Deep in the Crystal Cave the passages bend through teleport portals and crumbling glass bridges.',
+      energy: null, moveLimit: 73, hearts: 3, par: 65,
+      timed: { period: 3, open: false },
+      links: { a: ['timers'] },
+      hints: {
+        start: 'Crystal Cave! You only have 73 moves in total this time - plan every step.',
+        teleport: 'Portals with the same number are linked. Step on one to appear at the other.',
+        vanish: 'Glass bridges shatter the moment you step off them - you can only cross each one once!',
+        timers: 'Violet barriers switch on and off every few steps. The number counts the steps until they change.',
+        switch: 'This switch opened its door AND flipped the violet barriers - one switch, two mechanisms!',
+        doorBlocked: 'A magic door. Find the switch with the same letter.',
+        allRescued: 'Both fairies are free - the exit portal is open!'
+      },
+      grid: [
+        '#################',
+        '#P#a#...#v.....v#',
+        '#.#t#A#.#.###.#.#',
+        '#.#.#1#....F#.#E#',
+        '#.#.#*#######2#.#',
+        '#.#.#.#...#.*.#.#',
+        '#.#.#.#.#.#*###.#',
+        '#.#.1.#.#.....#.#',
+        '#.#.###.#.###F#*#',
+        '#2......#tAv..#.#',
+        '#################'
+      ]
     }
   ];
 })(window.FR = window.FR || {});

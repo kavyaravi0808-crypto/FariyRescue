@@ -99,3 +99,17 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - Solver extended with keys, locks, hidden cells and mover state. Tests prove each mechanic is mandatory and that the
   guardian changes the optimal route (`tests/mechanics3.test.js`).
 - Fix: energy readout now refreshes after the level finishes loading (`ready` event).
+
+## 14. Level 4 - Crystal Cave Challenge
+- New mechanics (all turn based so the solver can model them exactly):
+  - **Teleport portals** (digits `1`-`6`): stepping on one jumps to the next portal of its group (groups of three form a
+    ring); followers arrive with the Guardian.
+  - **Vanishing platforms** (`v`): glass tiles that shatter once you step off them, leaving a pit - each can be crossed once.
+  - **Timed barriers** (`t`): switch on and off every `period` steps with a visible countdown; a closing barrier never
+    crushes the player.
+  - **Multi-purpose switch**: `links: { a: ['timers'] }` makes switch A open its door *and* invert the timed barriers.
+  - **Move limit**: `moveLimit` is a hard cap on total steps (shown in the HUD bar; last-move exit still wins).
+- Level 4 layout (17x11, par 65, limit 73) was found with the new `tools/design-level.js`, which generates candidate
+  mazes and only keeps ones where every mechanic changes the optimal solution.
+- Solver extended (portals, timers, platforms, links, move limit; parent-pointer BFS). `tests/cave.test.js` covers every
+  mechanic and proves each one matters on Level 4.

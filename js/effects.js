@@ -76,6 +76,31 @@
         fx.text(pos.x, pos.y - 18, 'Secret path!', '#fff3aa');
       });
 
+      game.on('teleport', function (e) {
+        var col = FR.Renderer.PORTALCOL[e.from.group];
+        [e.from, e.to].forEach(function (pt) {
+          var pos = centre(pt.x, pt.y);
+          fx.burst(pos.x, pos.y, col.c, 22, 120, 0.8);
+          fx.ring(pos.x, pos.y, col.c, 44);
+        });
+        renderer.flash = Math.max(renderer.flash, 0.35);
+      });
+
+      game.on('vanish', function (v) {
+        var pos = centre(v.x, v.y);
+        fx.burst(pos.x, pos.y, '#d9fbff', 12, 80, 0.7);
+      });
+
+      game.on('timersChanged', function (open) {
+        game.timed.forEach(function (tm) {
+          var pos = centre(tm.x, tm.y);
+          fx.burst(pos.x, pos.y, open ? '#7df3ff' : '#ff8fc7', 12, 70, 0.6);
+          fx.ring(pos.x, pos.y, open ? '#7df3ff' : '#ff8fc7', 30);
+        });
+      });
+
+      game.on('timersFlipped', function () { renderer.flash = Math.max(renderer.flash, 0.3); });
+
       game.on('doorBlocked', function () {
         var p = game.player.centre();
         fx.text(p.x, p.y - 26, 'Locked', '#ffc0e3');

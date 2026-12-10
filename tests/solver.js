@@ -24,8 +24,25 @@ function solve(level, opts) {
   var doorAt = {};
   m.doors.forEach(function (d) { doorAt[d.x + ',' + d.y] = d.id; });
   var allF = (1 << m.fairies.length) - 1;
+  var trackC = m.barriers.length > 0 || !!level.crystalEnergy;
   var unlimited = level.energy == null;
   var movers = (level.movers || []).map(function (d) { return d.path; });
+  var vIdx = {}, tSet = {}, portalAt = {}, partner = {};
+  m.vanish.forEach(function (p, i) { vIdx[p.x + ',' + p.y] = i; });
+  m.timed.forEach(function (p) { tSet[p.x + ',' + p.y] = true; });
+  var hasTimed = m.timed.length > 0;
+  var tcfg = level.timed || { period: 3, open: false };
+  var links = level.links || {};
+  var moveLimit = level.moveLimit || null;
+  m.portals.forEach(function (p) { portalAt[p.x + ',' + p.y] = p; });
+  m.portals.forEach(function (p) {
+    var group = m.portals.filter(function (q) { return q.group === p.group; });
+    partner[p.x + ',' + p.y] = group[(group.indexOf(p) + 1) % group.length];
+  });
+  function timedOpen(d, inv) {
+    var base = Math.floor(d / tcfg.period) % 2 === 0, open = base ? !!tcfg.open : !tcfg.open;
+    return inv ? !open : open;
+  }
   var moverStart = (level.movers || []).map(function (d) { return ((d.start || 0) << 1) | ((d.dir || 1) > 0 ? 1 : 0); });
 
   function doorOpen(sw, id) {
@@ -34,7 +51,8 @@ function solve(level, opts) {
   }
 
   function key(s) {
-    return s.x + ',' + s.y + ',' + s.c + ',' + s.f + ',' + s.sw + ',' + s.ky + ',' + s.lk + ',' + s.kn + ',' + s.en + ',' + s.mv.join(';');
+    var tp = hasTimed ? (s.depth % (2 * tcfg.period)) : 0;
+    return s.x + ',' + s.y + ',' + s.c + ',' + s.f + ',' + s.sw + ',' + s.ky + ',' + s.lk + ',' + s.kn + ',' + s.en + ',' + s.mv.join(';') + ',' + s.vg + ',' + s.inv + ',' + tp;
   }
 
   /** mover state is [idx, dir] per mover, packed as idx*2 + (dir>0 ? 1 : 0) */
@@ -52,43 +70,56 @@ function solve(level, opts) {
   }
 
   var start = {
-    x: m.start.x, y: m.start.y, c: 0, f: 0, sw: 0, ky: 0, lk: 0, kn: 0, en: unlimited ? 0 : level.energy,
-    mv: moverStart.slice(), path: []
+    x: m.start.x, y: m.start.y, c: 0, f: 0, sw: 0, ky: 0, lk: 0, kn: 0, vg: 0, inv: false, en: unlimited ? 0 : level.energy,
+    mv: moverStart.slice()
   };
+  start.parent = null; start.depth = 0;
   var seen = {}, queue = [start], head = 0;
   seen[key(start)] = true;
   var D = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }];
 
   while (head < queue.length) {
     var s = queue[head++];
-    if (s.f === allF && s.x === m.exit.x && s.y === m.exit.y) return { moves: s.path, length: s.path.length };
-    if (opts.maxDepth && s.path.length >= opts.maxDepth) continue;
+    if (s.f === allF && s.x === m.exit.x && s.y === m.exit.y) { var mv = [], q = s; while (q.parent) { mv.unshift(q.move); q = q.parent; } return { moves: mv, length: mv.length }; }
+    if (opts.maxDepth && s.depth >= opts.maxDepth) continue;
     if (!unlimited && s.en <= 0) continue;
+    var depth = s.depth;
+    if (moveLimit && depth >= moveLimit) continue;
     for (var i = 0; i < 4; i++) {
       var d = D[i], nx = s.x + d.dx, ny = s.y + d.dy, k = nx + ',' + ny;
       if (m.isWall(nx, ny)) continue;
       if (barrier[k] && bits(s.c) < need) continue;
       if (doorAt[k] && !doorOpen(s.sw, doorAt[k])) continue;
+      if (vIdx[k] != null && (s.vg >> vIdx[k] & 1)) continue;
+      if (tSet[k] && !timedOpen(depth, s.inv)) continue;
       var blockedByMover = false;
       for (var q = 0; q < movers.length; q++) {
         var mc = moverCell(q, s.mv[q]);
         if (mc[0] === nx && mc[1] === ny) blockedByMover = true;
       }
       if (blockedByMover) continue;
-      var n = { x: nx, y: ny, c: s.c, f: s.f, sw: s.sw, ky: s.ky, lk: s.lk, kn: s.kn, en: unlimited ? 0 : s.en - 1, mv: s.mv, path: null };
+      var n = { x: nx, y: ny, c: s.c, f: s.f, sw: s.sw, ky: s.ky, lk: s.lk, kn: s.kn, vg: s.vg, inv: s.inv, en: unlimited ? 0 : s.en - 1, mv: s.mv, parent: s, move: d, depth: s.depth + 1 };
       if (lIdx[k] != null && !(s.lk >> lIdx[k] & 1)) {
         if (s.kn < 1) continue;
         n.kn--; n.lk |= 1 << lIdx[k];
       }
-      if (cIdx[k] != null) n.c |= 1 << cIdx[k];
+      if (trackC && cIdx[k] != null) n.c |= 1 << cIdx[k];
       if (fIdx[k] != null) n.f |= 1 << fIdx[k];
-      if (sIdx[k] != null) n.sw ^= 1 << sIdx[k];
+      var here = s.x + ',' + s.y;
+      if (vIdx[here] != null) n.vg |= 1 << vIdx[here];
+      if (sIdx[k] != null) {
+        n.sw ^= 1 << sIdx[k];
+        var sid = m.switches[sIdx[k]].id;
+        if ((links[sid] || []).indexOf('timers') >= 0) n.inv = !n.inv;
+      }
       if (kIdx[k] != null && !(n.ky >> kIdx[k] & 1)) { n.ky |= 1 << kIdx[k]; n.kn++; }
-      n.mv = advance(s.mv, nx, ny);
       var atExit = n.f === allF && nx === m.exit.x && ny === m.exit.y;
+      if (portalAt[k]) { var to = partner[k]; n.x = to.x; n.y = to.y; }
+      n.mv = advance(s.mv, n.x, n.y);
       if (!unlimited && n.en <= 0 && !atExit) continue;
+      if (moveLimit && depth + 1 >= moveLimit && !atExit) continue;
       var nk = key(n);
-      if (!seen[nk]) { seen[nk] = true; n.path = s.path.concat([d]); queue.push(n); }
+      if (!seen[nk]) { seen[nk] = true; queue.push(n); }
     }
   }
   return null;

@@ -285,6 +285,10 @@
     var sws = world.switches || [], drs = world.doors || [];
     for (i = 0; i < sws.length; i++) this.drawSwitch(sws[i], t);
     for (i = 0; i < drs.length; i++) if (drs[i].anim < 0.98) this.drawDoor(drs[i], t);
+    var vn = world.vanish || [], tmd = world.timed || [], pts = world.portals || [];
+    for (i = 0; i < vn.length; i++) this.drawVanish(vn[i], t);
+    for (i = 0; i < tmd.length; i++) this.drawTimed(tmd[i], world, t);
+    for (i = 0; i < pts.length; i++) this.drawPortal(pts[i], t);
     var locks = world.locks || [], keys = world.keyItems || [], movers = world.movers || [];
     for (i = 0; i < locks.length; i++) if (locks[i].anim < 0.98) this.drawLock(locks[i], t);
     for (i = 0; i < keys.length; i++) if (!keys[i].taken) this.drawKey((keys[i].x + 0.5) * T, (keys[i].y + 0.5) * T, t, keys[i].phase);
@@ -464,6 +468,101 @@
     ctx.fillText(d.id.toUpperCase(), x + T / 2, y + T / 2 + 1);
     ctx.restore();
     this.glow(x + T / 2, y + T / 2, 30, k.rgb, 0.22 * a);
+  };
+
+  var PORTALCOL = {
+    '1': { c: '#7df3ff', rgb: '125,243,255' }, '2': { c: '#ffb3e1', rgb: '255,179,225' }, '3': { c: '#ffd45e', rgb: '255,212,94' },
+    '4': { c: '#9ff5d6', rgb: '159,245,214' }, '5': { c: '#c9b6ff', rgb: '201,182,255' }, '6': { c: '#ff9a7a', rgb: '255,154,122' }
+  };
+
+  Renderer.PORTALCOL = PORTALCOL;
+
+  /** Teleport portal: a spinning spiral gate; the digit tells which portals are linked. */
+  Renderer.prototype.drawPortal = function (pt, t) {
+    var ctx = this.ctx, T = this.T, x = (pt.x + 0.5) * T, y = (pt.y + 0.5) * T, k = PORTALCOL[pt.group];
+    this.glow(x, y, 30 + pt.pulse * 24, k.rgb, 0.35 + 0.4 * pt.pulse);
+    ctx.save();
+    ctx.translate(x, y);
+    var bg = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+    bg.addColorStop(0, 'rgba(12,10,42,0.95)'); bg.addColorStop(1, 'rgba(' + k.rgb + ',0.25)');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(0, 0, 18, 0, TAU); ctx.fill();
+    ctx.lineCap = 'round';
+    for (var arm = 0; arm < 3; arm++) {
+      ctx.strokeStyle = k.c; ctx.globalAlpha = 0.9 - arm * 0.2; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (var i = 0; i <= 14; i++) {
+        var f = i / 14, a = t * 2.4 + arm * 2.094 + f * 5.2, r = 3 + f * 14;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = k.c; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 18, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '700 11px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(pt.group, 0, 1);
+    ctx.restore();
+  };
+
+  /** Timed barrier: a violet force field that switches on and off every few steps; the number counts down. */
+  Renderer.prototype.drawTimed = function (tm, world, t) {
+    var ctx = this.ctx, T = this.T, x = tm.x * T, y = tm.y * T, open = world.timedIsOpen();
+    var left = world.timedCountdown();
+    ctx.save();
+    if (!open) {
+      var g = ctx.createLinearGradient(x, y, x + T, y + T);
+      g.addColorStop(0, 'rgba(255,90,170,0.6)'); g.addColorStop(1, 'rgba(141,107,240,0.65)');
+      ctx.fillStyle = g; ctx.fillRect(x + 3, y + 3, T - 6, T - 6);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (var i = -T; i < T; i += 9) { ctx.moveTo(x + 3 + i + (t * 12) % 9, y + T - 3); ctx.lineTo(x + 3 + i + T - 6 + (t * 12) % 9, y + 3); }
+      ctx.save(); ctx.beginPath(); ctx.rect(x + 3, y + 3, T - 6, T - 6); ctx.clip(); ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = '#ff8fc7'; ctx.lineWidth = 2.4; ctx.strokeRect(x + 3, y + 3, T - 6, T - 6);
+    } else {
+      ctx.setLineDash([4, 5]); ctx.lineDashOffset = -t * 8;
+      ctx.strokeStyle = 'rgba(125,243,255,0.65)'; ctx.lineWidth = 2; ctx.strokeRect(x + 4, y + 4, T - 8, T - 8);
+      ctx.setLineDash([]);
+    }
+    var cx = x + T / 2, cy = y + T / 2;
+    ctx.fillStyle = 'rgba(12,10,42,0.82)';
+    ctx.beginPath(); ctx.arc(cx, cy, 9, 0, TAU); ctx.fill();
+    ctx.fillStyle = left === 1 ? '#ffd45e' : '#fff';
+    ctx.font = '700 12px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(left), cx, cy + 1);
+    ctx.restore();
+    if (!open) this.glow(cx, cy, 30, '255,90,170', 0.25);
+  };
+
+  /** Vanishing platform: a glassy tile that shatters once the Guardian steps off it, leaving a pit. */
+  Renderer.prototype.drawVanish = function (v, t) {
+    var ctx = this.ctx, T = this.T, x = v.x * T, y = v.y * T;
+    ctx.save();
+    if (!v.gone) {
+      var g = ctx.createLinearGradient(x, y, x + T, y + T);
+      g.addColorStop(0, 'rgba(217,251,255,0.75)'); g.addColorStop(1, 'rgba(125,243,255,0.4)');
+      ctx.fillStyle = g; ctx.fillRect(x + 2, y + 2, T - 4, T - 4);
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 2.5, y + 2.5, T - 5, T - 5);
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x + 8, y + T - 10); ctx.lineTo(x + 20, y + 14); ctx.lineTo(x + T - 10, y + 22); ctx.stroke();
+      var sh = (t * 30 + v.x * 13) % (T * 2) - T / 2;
+      ctx.save(); ctx.beginPath(); ctx.rect(x + 2, y + 2, T - 4, T - 4); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x + sh, y, 6, T);
+      ctx.restore();
+    } else {
+      var a = v.anim;
+      ctx.fillStyle = 'rgba(4,2,16,' + Math.min(0.92, 0.3 + a).toFixed(2) + ')';
+      ctx.fillRect(x + 1, y + 1, T - 2, T - 2);
+      ctx.strokeStyle = 'rgba(125,243,255,0.35)'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3);
+      if (a < 1) {
+        ctx.fillStyle = 'rgba(217,251,255,' + (1 - a).toFixed(2) + ')';
+        for (var i = 0; i < 6; i++) {
+          var sx = x + 8 + (i % 3) * 14 + Math.sin(i * 5) * 3, sy = y + 8 + Math.floor(i / 3) * 18 + a * 40 * (1 + i * 0.15);
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 7, sy + 3); ctx.lineTo(sx + 2, sy + 9); ctx.closePath(); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
   };
 
   /** Hidden passage: looks exactly like the wall around it, with a faint glimmer, until discovered. */

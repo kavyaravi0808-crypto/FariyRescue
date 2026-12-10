@@ -52,6 +52,7 @@
     this.setupKeys(m);
     this.setupHidden(m);
     this.setupMovers(level);
+    this.setupCave(m, level);
     this.setupResources(level);
     this.emit('ready', this);
     this.hint('start');
@@ -101,6 +102,8 @@
   Game.prototype.toggleSwitch = function (sw) {
     sw.on = !sw.on;
     sw.pulse = 1;
+    var links = (this.level.links || {})[sw.id] || [];
+    if (links.indexOf('timers') >= 0) { this.timerInvert = !this.timerInvert; this.emit('timersFlipped'); }
     for (var i = 0; i < this.doors.length; i++) {
       if (this.doors[i].id === sw.id) this.doors[i].open = sw.on;
     }
@@ -172,6 +175,66 @@
     this.emit('moversMoved', this.movers);
   };
 
+  /* ---------------- portals, timed barriers, vanishing platforms ---------------- */
+  Game.prototype.setupCave = function (m, level) {
+    this.portals = m.portals.map(function (p, i) { return { x: p.x, y: p.y, group: p.group, phase: i * 0.7, pulse: 0 }; });
+    this.timed = m.timed.map(function (p) { return { x: p.x, y: p.y }; });
+    this.timedCfg = level.timed || { period: 3, open: false };
+    this.timerInvert = false;
+    this.vanish = m.vanish.map(function (p) { return { x: p.x, y: p.y, gone: false, anim: 0 }; });
+    this.moveLimit = level.moveLimit || null;
+  };
+
+  Game.prototype.portalAt = function (x, y) {
+    for (var i = 0; i < this.portals.length; i++) if (this.portals[i].x === x && this.portals[i].y === y) return this.portals[i];
+    return null;
+  };
+
+  /** The portal a given portal leads to: the next one in its group (wrapping), so groups of three form a ring. */
+  Game.prototype.portalPartner = function (p) {
+    var group = this.portals.filter(function (q) { return q.group === p.group; });
+    return group[(group.indexOf(p) + 1) % group.length];
+  };
+
+  Game.prototype.timedAt = function (x, y) {
+    for (var i = 0; i < this.timed.length; i++) if (this.timed[i].x === x && this.timed[i].y === y) return this.timed[i];
+    return null;
+  };
+
+  /** Timed barriers flip every `period` player steps. A switch linked to "timers" inverts the cycle. */
+  Game.prototype.timedIsOpen = function (moves) {
+    var c = this.timedCfg, base = Math.floor((moves == null ? this.moves : moves) / c.period) % 2 === 0;
+    var open = base ? !!c.open : !c.open;
+    return this.timerInvert ? !open : open;
+  };
+
+  /** Steps until the timed barriers next change state (for the countdown display). */
+  Game.prototype.timedCountdown = function () {
+    var p = this.timedCfg.period;
+    return p - (this.moves % p);
+  };
+
+  Game.prototype.vanishAt = function (x, y) {
+    for (var i = 0; i < this.vanish.length; i++) if (this.vanish[i].x === x && this.vanish[i].y === y) return this.vanish[i];
+    return null;
+  };
+
+  Game.prototype.movesLeft = function () {
+    return this.moveLimit == null ? null : this.moveLimit - this.moves;
+  };
+
+  /** Jump the Guardian to a portal: followers arrive with her instead of sliding across the cave. */
+  Game.prototype.teleportPlayer = function (from, to) {
+    var p = this.player;
+    p.teleport(to.x, to.y);
+    p.history = [{ x: to.x, y: to.y }];
+    p.portalLock = to;
+    for (var i = 0; i < this.followers.length; i++) { this.followers[i].px = to.x; this.followers[i].py = to.y; }
+    from.pulse = 1; to.pulse = 1;
+    this.emit('teleport', { from: from, to: to });
+    this.hint('teleport');
+  };
+
   /** Limited magic energy: every step costs one point. Levels without an `energy` value are unlimited. */
   Game.prototype.setupResources = function (level) {
     this.energyMax = level.energy == null ? null : level.energy;
@@ -207,6 +270,11 @@
     var lk = this.locks && this.lockAt(x, y);
     if (lk && !lk.open && this.keyCount < 1) return false;
     if (this.movers && this.moverAt(x, y)) return false;
+    var tm = this.timed && this.timedAt(x, y);
+    if (tm && !this.timedIsOpen()) return false;
+    var vn = this.vanish && this.vanishAt(x, y);
+    if (vn && vn.gone) return false;
+    if (this.moveLimit != null && this.movesLeft() <= 0) return false;
     if (this.energy != null && this.energy <= 0) return false;
     return true;
   };
@@ -234,6 +302,8 @@
     }
     for (j = 0; j < this.switches.length; j++) this.switches[j].pulse = Math.max(0, this.switches[j].pulse - dt * 2);
     for (j = 0; j < this.locks.length; j++) if (this.locks[j].open && this.locks[j].anim < 1) this.locks[j].anim = Math.min(1, this.locks[j].anim + dt * 3);
+    for (j = 0; j < this.vanish.length; j++) if (this.vanish[j].gone && this.vanish[j].anim < 1) this.vanish[j].anim = Math.min(1, this.vanish[j].anim + dt * 2.2);
+    for (j = 0; j < this.portals.length; j++) this.portals[j].pulse = Math.max(0, this.portals[j].pulse - dt * 2);
     for (j = 0; j < this.hidden.length; j++) if (this.hidden[j].found && this.hidden[j].anim < 1) this.hidden[j].anim = Math.min(1, this.hidden[j].anim + dt * 2.5);
     for (j = 0; j < this.movers.length; j++) if (this.movers[j].slide < 1) this.movers[j].slide = Math.min(1, this.movers[j].slide + dt / FR.C.STEP_TIME);
     if (this.exitOpen() && this.exitAnim < 1) this.exitAnim = Math.min(1, this.exitAnim + dt * 1.5);
@@ -311,7 +381,12 @@
 
   /* ---- hooks called by the player ---- */
   Game.prototype.onStep = function (player) {
+    var before = this.timedIsOpen();
+    var vn = this.vanishAt(player.fromX, player.fromY);
+    if (vn && !vn.gone) { vn.gone = true; this.emit('vanish', vn); this.hint('vanish'); }
+    player.portalLock = null;
     this.moves++;
+    if (this.timed.length && this.timedIsOpen() !== before) { this.emit('timersChanged', this.timedIsOpen()); this.hint('timers'); }
     var lk = this.lockAt(player.gx, player.gy);
     if (lk && !lk.open) { lk.open = true; this.keyCount--; this.emit('unlock', lk); this.hint('unlock'); }
     this.advanceMovers();
@@ -323,11 +398,17 @@
     var sw = this.switchAt(player.gx, player.gy);
     if (sw) this.toggleSwitch(sw);
     this.revealNear(player.gx, player.gy);
+    var pt = this.portalAt(player.gx, player.gy);
+    if (pt && player.portalLock !== pt) this.teleportPlayer(pt, this.portalPartner(pt));
     for (var mi = 0; mi < this.movers.length; mi++) {
       var mv = this.movers[mi];
       if (Math.abs(mv.x - player.gx) + Math.abs(mv.y - player.gy) <= 3) this.hint('moverNear');
     }
     this.emit('arrive', player);
+    if (this.moveLimit != null && this.movesLeft() <= 0 && this.state === 'playing') {
+      var onExit = this.exit && this.exitOpen() && player.gx === this.exit.x && player.gy === this.exit.y;
+      if (onExit) this.win(); else this.lose('moves');
+    }
     // out of energy on arrival (reaching the open exit is checked first by contact, so a last-step win still counts)
     if (this.energy != null && this.energy <= 0 && this.state === 'playing') {
       var atExit = this.exit && this.exitOpen() && player.gx === this.exit.x && player.gy === this.exit.y;
