@@ -30,3 +30,10 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
   bushes, hedges, trees, crystals, shadow rock, temple stone, castle brick), per-frame entity pass, screen shake/flash.
 - `js/particles.js`: sparks, rings, floating text and ambient fireflies.
 - `Play Game` now opens the game screen with a temporary showcase board (replaced by real mazes in step 8).
+
+## 6. Player movement controls
+- `js/player.js`: grid movement with smooth gliding, one-move input buffer, movement history (used by followers),
+  wall bumping and invulnerability/teleport helpers.
+- `js/input.js`: arrow keys + WASD with hold-to-repeat, on-screen d-pad (pointer events) and swipe/drag on the
+  canvas; P/Esc pause, R restart and M mute shortcuts.
+- `js/game.js`: first version of the game object (event emitter, update loop, pause/resume, wall collision).

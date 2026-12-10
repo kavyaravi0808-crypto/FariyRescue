@@ -223,6 +223,11 @@
     var w = this.world;
     this.particles.ambient(dt, w.cols * this.T, w.rows * this.T, this.theme.glow);
     this.particles.update(dt);
+    var p = w.player;
+    if (p && p.moving) {
+      this.trailTimer = (this.trailTimer || 0) - dt;
+      if (this.trailTimer <= 0) { this.trailTimer = 0.035; var c = p.centre(); this.particles.trail(c.x, c.y, '#7df3ff'); }
+    }
   };
 
   Renderer.prototype.render = function () {
@@ -249,7 +254,15 @@
 
   /** Entities are drawn here; later systems (fairies, crystals, switches...) extend this method. */
   Renderer.prototype.drawEntities = function (world, t) {
-    if (world.drawDemo) world.drawDemo(this.ctx, t, this);
+    if (world.player) this.drawPlayer(world.player, t);
+  };
+
+  /** Temporary orb for the player; replaced by the animated fairy sprite in the next step. */
+  Renderer.prototype.drawPlayer = function (p, t) {
+    var c = p.centre(), ctx = this.ctx;
+    this.glow(c.x, c.y, 34, '125,243,255', 0.6);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(c.x, c.y, 8 + Math.sin(t * 6) * 1.2, 0, TAU); ctx.fill();
   };
 
   /** Soft additive glow used by many sprites. */
