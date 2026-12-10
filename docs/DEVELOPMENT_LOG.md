@@ -37,3 +37,11 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - `js/input.js`: arrow keys + WASD with hold-to-repeat, on-screen d-pad (pointer events) and swipe/drag on the
   canvas; P/Esc pause, R restart and M mute shortcuts.
 - `js/game.js`: first version of the game object (event emitter, update loop, pause/resume, wall collision).
+
+## 7. Fairy sprite and animation system
+- `js/fairy.js`: caged and rescued fairies with five colour looks. Rescued fairies follow the Guardian along its
+  movement history (two steps apart each), easing smoothly towards the target cell.
+- `Renderer.drawFairy`: procedural sprite with flapping wings, dress, head, hair, bobbing and glow; the Guardian
+  variant carries a twinkling wand. `Renderer.drawCage` draws the golden bubble cage around captives.
+- Sparkle trails follow the Guardian and each follower. Rescue is temporarily triggered by standing on the cage
+  cell (replaced by sprite collision in step 9).

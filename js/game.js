@@ -26,6 +26,8 @@
     this.cols = w.cols; this.rows = w.rows; this.theme = w.theme;
     this.wallFn = w.isWall;
     this.player = new FR.Player(w.start.x, w.start.y);
+    this.fairies = (w.fairies || []).map(function (p, i) { return new FR.Fairy(p.x, p.y, i); });
+    this.followers = [];
     this.time = 0; this.moves = 0;
     this.state = 'playing';
     this.emit('load', this);
@@ -53,11 +55,29 @@
     if (this.state !== 'playing') return;
     this.time += dt;
     this.player.update(dt, this, held);
+    for (var i = 0; i < this.fairies.length; i++) this.fairies[i].update(dt, this);
+  };
+
+  /** Free a caged fairy; she joins the follower chain behind the player. */
+  Game.prototype.rescueFairy = function (f) {
+    if (f.rescued) return;
+    f.rescued = true;
+    f.order = this.followers.length;
+    f.px = f.x; f.py = f.y;
+    this.followers.push(f);
+    this.emit('rescue', f);
   };
 
   /* ---- hooks called by the player ---- */
   Game.prototype.onStep = function (player) { this.moves++; this.emit('step', player); };
-  Game.prototype.onArrive = function (player) { this.emit('arrive', player); };
+  Game.prototype.onArrive = function (player) {
+    // (interim rule until sprite collision lands) rescue a fairy when standing on her cage
+    for (var i = 0; i < this.fairies.length; i++) {
+      var f = this.fairies[i];
+      if (!f.rescued && f.x === player.gx && f.y === player.gy) this.rescueFairy(f);
+    }
+    this.emit('arrive', player);
+  };
   Game.prototype.onBlocked = function (player) { this.emit('blocked', player); };
 
   FR.Game = Game;

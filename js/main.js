@@ -14,7 +14,7 @@
   function demoWorld(themeName) {
     var cols = 15, rows = 11;
     return {
-      cols: cols, rows: rows, theme: themeName, start: { x: 1, y: 1 },
+      cols: cols, rows: rows, theme: themeName, start: { x: 1, y: 1 }, fairies: [{ x: 5, y: 3 }, { x: 11, y: 5 }, { x: 3, y: 9 }, { x: 13, y: 9 }],
       isWall: function (x, y) {
         if (x < 0 || y < 0 || x >= cols || y >= rows) return true;
         if (x === 0 || y === 0 || x === cols - 1 || y === rows - 1) return true;

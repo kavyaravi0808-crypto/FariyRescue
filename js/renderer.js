@@ -223,6 +223,10 @@
     var w = this.world;
     this.particles.ambient(dt, w.cols * this.T, w.rows * this.T, this.theme.glow);
     this.particles.update(dt);
+    var fl = w.fairies || [], fi;
+    for (fi = 0; fi < fl.length; fi++) {
+      if (fl[fi].rescued && w.player && Math.random() < dt * 14) { var fc = fl[fi].centre(); this.particles.trail(fc.x, fc.y, 'rgb(' + fl[fi].rgb + ')'); }
+    }
     var p = w.player;
     if (p && p.moving) {
       this.trailTimer = (this.trailTimer || 0) - dt;
@@ -252,17 +256,123 @@
     }
   };
 
-  /** Entities are drawn here; later systems (fairies, crystals, switches...) extend this method. */
+  /** Entities are drawn here; later systems (crystals, switches, portals...) extend this method. */
   Renderer.prototype.drawEntities = function (world, t) {
-    if (world.player) this.drawPlayer(world.player, t);
+    var i, T = this.T;
+    var fairies = world.fairies || [];
+    for (i = 0; i < fairies.length; i++) {
+      var f = fairies[i], c = f.centre();
+      if (!f.rescued) {
+        this.drawFairy(c.x, c.y, { color: f.color, rgb: f.rgb, t: t, phase: f.phase, scale: 1.05, alpha: 0.85, flapSpeed: 9 });
+        this.drawCage(c.x, c.y, t, f.phase);
+      }
+    }
+    for (i = 0; i < fairies.length; i++) {
+      var g = fairies[i];
+      if (g.rescued) {
+        var gc = g.centre();
+        this.drawFairy(gc.x, gc.y, { color: g.color, rgb: g.rgb, t: t, phase: g.phase, scale: 1.2, facing: g.facing });
+      }
+    }
+    if (world.player) {
+      var p = world.player, pc = p.centre();
+      var blink = p.invuln > 0 && Math.floor(t * 14) % 2 === 0;
+      this.drawFairy(pc.x, pc.y, { color: '#7df3ff', rgb: '125,243,255', t: t, phase: 0, scale: 1.4, facing: p.facing, wand: true, alpha: blink ? 0.35 : 1, flapSpeed: 22 });
+    }
   };
 
-  /** Temporary orb for the player; replaced by the animated fairy sprite in the next step. */
-  Renderer.prototype.drawPlayer = function (p, t) {
-    var c = p.centre(), ctx = this.ctx;
-    this.glow(c.x, c.y, 34, '125,243,255', 0.6);
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(c.x, c.y, 8 + Math.sin(t * 6) * 1.2, 0, TAU); ctx.fill();
+  /**
+   * Animated fairy sprite drawn with canvas paths: glow halo, flapping wings, dress, head and hair.
+   * o: { color, rgb, t, phase, scale, facing, alpha, wand, flapSpeed }
+   */
+  Renderer.prototype.drawFairy = function (x, y, o) {
+    var ctx = this.ctx, s = o.scale || 1, ph = o.phase || 0, t = o.t;
+    var bob = Math.sin(t * 3.2 + ph) * 2.2 * s;
+    var flap = Math.sin(t * (o.flapSpeed || 18) + ph);
+    this.glow(x, y + bob, 27 * s, o.rgb || '255,255,255', 0.5);
+
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.scale(s * (o.facing < 0 ? -1 : 1), s);
+    ctx.globalAlpha = o.alpha == null ? 1 : o.alpha;
+
+    // wings (mirrored pair, upper and lower)
+    for (var side = -1; side <= 1; side += 2) {
+      var raise = 0.3 + 0.5 * (0.5 + 0.5 * flap);
+      ctx.save();
+      ctx.translate(side * 1.5, -2);
+      ctx.rotate(-side * raise);
+      var wg = ctx.createRadialGradient(side * 7, -3, 1, side * 7, -3, 10);
+      wg.addColorStop(0, 'rgba(255,255,255,0.95)');
+      wg.addColorStop(1, 'rgba(' + (o.rgb || '255,255,255') + ',0.35)');
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.ellipse(side * 8, -4, 9, 4.4, 0, 0, TAU); ctx.fill();
+      ctx.rotate(side * 0.7);
+      ctx.fillStyle = 'rgba(' + (o.rgb || '255,255,255') + ',0.55)';
+      ctx.beginPath(); ctx.ellipse(side * 6, 3, 6, 3, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    // dress
+    var dg = ctx.createLinearGradient(0, 0, 0, 11);
+    dg.addColorStop(0, '#ffffff');
+    dg.addColorStop(1, o.color);
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.moveTo(-2.6, -0.5); ctx.lineTo(2.6, -0.5); ctx.lineTo(5.6, 9.5);
+    ctx.quadraticCurveTo(0, 12, -5.6, 9.5); ctx.closePath(); ctx.fill();
+
+    // legs peeking out
+    ctx.strokeStyle = '#ffe9d6'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-1.8, 10.5); ctx.lineTo(-2, 13.5); ctx.moveTo(1.8, 10.5); ctx.lineTo(2, 13.5); ctx.stroke();
+
+    // head and hair
+    ctx.fillStyle = '#ffe9d6';
+    ctx.beginPath(); ctx.arc(0, -5.6, 4.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = o.wand ? '#fff4c2' : o.color;
+    ctx.beginPath(); ctx.arc(0, -6.6, 4.5, Math.PI, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(-3.6, -7.6, 1.9, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2b1b55';
+    ctx.beginPath(); ctx.arc(-1.5, -5.2, 0.75, 0, TAU); ctx.arc(1.6, -5.2, 0.75, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,140,170,0.6)';
+    ctx.beginPath(); ctx.arc(-2.6, -3.8, 0.9, 0, TAU); ctx.arc(2.7, -3.8, 0.9, 0, TAU); ctx.fill();
+
+    if (o.wand) {
+      ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(4, 3); ctx.lineTo(10.5, -6); ctx.stroke();
+      ctx.fillStyle = '#fff2b8';
+      var sp = 0.8 + 0.25 * Math.sin(t * 8);
+      ctx.save(); ctx.translate(10.5, -7); ctx.scale(sp, sp);
+      ctx.beginPath();
+      for (var k = 0; k < 8; k++) { var r = k % 2 ? 1.6 : 4.2, a = k * Math.PI / 4; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  };
+
+  /** Golden bubble cage drawn over a captive fairy. */
+  Renderer.prototype.drawCage = function (x, y, t, phase) {
+    var ctx = this.ctx, pulse = 0.65 + 0.35 * Math.sin(t * 2.4 + phase);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(125,243,255,0.1)';
+    ctx.beginPath(); ctx.ellipse(0, -1, 15.5, 17, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,212,94,' + (0.7 + 0.3 * pulse).toFixed(2) + ')';
+    ctx.lineWidth = 1.8;
+    for (var i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 2.2, -16);
+      ctx.quadraticCurveTo(i * 9.5, 0, i * 6.4, 15);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.ellipse(0, 15, 12, 3.4, 0, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -16, 3.4, 1.6, 0, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#ffd45e';
+    ctx.beginPath(); ctx.arc(0, -19, 2.4, 0, TAU); ctx.fill();
+    ctx.restore();
+    this.glow(x, y, 30, '255,212,94', 0.18 * pulse);
   };
 
   /** Soft additive glow used by many sprites. */
