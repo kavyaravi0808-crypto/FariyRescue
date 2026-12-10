@@ -13,6 +13,25 @@
 <body>
   <noscript>Fairy Rescue needs JavaScript enabled to run.</noscript>
 
+  <!-- Shared icon sprites -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-fairy" viewBox="0 0 24 24"><ellipse cx="7" cy="9" rx="5.5" ry="3" transform="rotate(-28 7 9)" fill="#ffd1f0"/><ellipse cx="17" cy="9" rx="5.5" ry="3" transform="rotate(28 17 9)" fill="#ffd1f0"/><circle cx="12" cy="14.5" r="3.2" fill="#fff4c2"/><circle cx="12" cy="9" r="2.4" fill="#ffe9d6"/><path d="M12 1l1 2.4 2.4 1-2.4 1L12 8l-1-2.6-2.4-1 2.4-1z" fill="#ffd45e"/></symbol>
+      <symbol id="i-crystal" viewBox="0 0 24 24"><path d="M12 2l7 7-7 13L5 9z" fill="#7df3ff"/><path d="M12 2l-3 7 3 13 3-13z" fill="#d9fbff" opacity="0.8"/><path d="M5 9h14" stroke="#fff" stroke-width="0.8" opacity="0.7"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8z" fill="#ffd45e"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8.5-5.4-8.5-11.2A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 8.5 2.8C20.5 15.6 12 21 12 21z" fill="currentColor"/></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4.6" fill="none" stroke="#ffd45e" stroke-width="2.4"/><path d="M12.5 12H22m-3 0v4m-3-4v3" stroke="#ffd45e" stroke-width="2.4" stroke-linecap="round" fill="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.4" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1.4" fill="currentColor"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+      <symbol id="i-restart" viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 1.5L7 5.2 12 8.8z" fill="currentColor"/></symbol>
+      <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l5 6m0-6l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10.5" rx="2.4" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17l-5.9 3.3 1.3-6.6L2.5 9.1l6.6-.8z" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+
   <!-- Full-screen animated backdrop (stars, hills, floating magic) -->
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
 
@@ -44,9 +63,103 @@
       </div>
       <div class="version">FAIRY RESCUE &middot; v1.0</div>
     </section>
+
+    <!-- Level selection -->
+    <section id="screen-levels" class="screen" aria-label="Level selection">
+      <div class="panel panel--wide">
+        <h2 class="panel__title">Choose a Realm</h2>
+        <div id="levelGrid" class="level-grid"></div>
+        <div id="achievements" class="achievements" aria-label="Achievements"></div>
+        <div class="panel__actions"><button class="btn btn--ghost" id="btnLevelsBack" type="button">Back</button></div>
+      </div>
+    </section>
+
+    <!-- How to play -->
+    <section id="screen-how" class="screen" aria-label="How to play">
+      <div class="panel panel--wide panel--scroll">
+        <h2 class="panel__title">How to Play</h2>
+        <p class="lead">Free every caged fairy, then lead them all to the glowing exit portal.</p>
+        <div class="how-grid">
+          <div class="how-card">
+            <h3>Controls</h3>
+            <ul class="how-list">
+              <li><kbd>&uarr;</kbd><kbd>&larr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &mdash; move</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> &mdash; pause &nbsp; <kbd>R</kbd> &mdash; restart &nbsp; <kbd>M</kbd> &mdash; sound</li>
+              <li>On phones and tablets: swipe on the maze or use the on-screen pad.</li>
+            </ul>
+          </div>
+          <div class="how-card">
+            <h3>Goal</h3>
+            <ul class="how-list">
+              <li>Touch a caged fairy to set her free. She will follow you.</li>
+              <li>The exit portal opens once every fairy is rescued.</li>
+              <li>Collect crystals for bonus score and extra magic energy.</li>
+              <li>Keep an eye on your energy and hearts &mdash; run out of either and the rescue fails.</li>
+            </ul>
+          </div>
+          <div class="how-card how-card--full">
+            <h3>Magical Mechanics</h3>
+            <ul class="how-list how-list--legend" id="howLegend"></ul>
+          </div>
+        </div>
+        <div class="panel__actions"><button class="btn btn--ghost" id="btnHowBack" type="button">Back</button></div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="screen-settings" class="screen" aria-label="Settings">
+      <div class="panel">
+        <h2 class="panel__title">Settings</h2>
+        <label class="setting"><span>Sound effects</span><input type="checkbox" id="setSfx" checked><i class="switch"></i></label>
+        <label class="setting"><span>Ambient music</span><input type="checkbox" id="setMusic" checked><i class="switch"></i></label>
+        <label class="setting"><span>Guided hints</span><input type="checkbox" id="setHints" checked><i class="switch"></i></label>
+        <label class="setting setting--range"><span>Volume</span><input type="range" id="setVolume" min="0" max="100" value="70"></label>
+        <div class="setting setting--danger">
+          <span>Saved progress</span>
+          <button class="btn btn--ghost btn--small" id="btnReset" type="button">Reset progress</button>
+        </div>
+        <div class="panel__actions"><button class="btn btn--ghost" id="btnSettingsBack" type="button">Back</button></div>
+      </div>
+    </section>
+
+    <!-- Gameplay -->
+    <section id="screen-game" class="screen screen--game" aria-label="Game">
+      <header class="hud" id="hud">
+        <div class="hud__group">
+          <button class="icon-btn" id="btnPause" type="button" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+          <div class="hud__level"><small>Level</small><b id="hudLevel">1</b><span id="hudLevelName"></span></div>
+        </div>
+        <div class="hud__stats">
+          <div class="stat" title="Fairies rescued"><svg class="ico"><use href="#i-fairy"/></svg><b id="hudFairies">0/1</b></div>
+          <div class="stat" title="Crystals collected"><svg class="ico"><use href="#i-crystal"/></svg><b id="hudCrystals">0/0</b></div>
+          <div class="stat stat--energy" title="Magic energy (one per step)">
+            <svg class="ico"><use href="#i-bolt"/></svg>
+            <div class="bar"><div id="hudEnergyBar"></div></div><b id="hudEnergy">&infin;</b>
+          </div>
+          <div class="stat stat--hearts" id="hudHearts" title="Hearts"></div>
+          <div class="stat" id="hudKeysWrap" title="Keys"><svg class="ico"><use href="#i-key"/></svg><b id="hudKeys">0</b></div>
+        </div>
+        <div class="hud__group">
+          <button class="icon-btn" id="btnRestart" type="button" aria-label="Restart level"><svg><use href="#i-restart"/></svg></button>
+          <button class="icon-btn" id="btnSound" type="button" aria-label="Toggle sound"><svg><use href="#i-sound-on"/></svg></button>
+        </div>
+      </header>
+      <div class="progress" title="Level progress"><div class="progress__fill" id="hudProgress"></div><span id="hudProgressText">0%</span></div>
+      <div class="stage" id="stage">
+        <canvas id="gameCanvas" aria-label="Fairy Rescue game board"></canvas>
+        <div class="hint" id="hint" role="status" aria-live="polite"></div>
+      </div>
+      <div class="dpad" id="dpad" aria-label="Movement pad">
+        <button class="dpad__btn dpad__btn--up" data-dir="up" type="button" aria-label="Up"></button>
+        <button class="dpad__btn dpad__btn--left" data-dir="left" type="button" aria-label="Left"></button>
+        <button class="dpad__btn dpad__btn--down" data-dir="down" type="button" aria-label="Down"></button>
+        <button class="dpad__btn dpad__btn--right" data-dir="right" type="button" aria-label="Right"></button>
+      </div>
+    </section>
   </main>
 
   <script src="js/background.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

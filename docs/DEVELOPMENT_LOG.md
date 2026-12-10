@@ -16,3 +16,10 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - `css/style.css` defines the palette (purple, lavender, midnight, cyan, gold, pink) and the styled button system.
 - `js/background.js` renders the animated sky: twinkling stars, moon, shooting stars, parallax hills, a castle
   silhouette and floating magical particles.
+
+## 4. Responsive CSS styling
+- Added markup and styles for every screen: level selection, how to play, settings and the gameplay screen
+  (HUD, progress bar, stage, on-screen d-pad).
+- Breakpoints for tablets (<=900px), phones (<=760px / <=400px) and phone landscape; the d-pad is shown for touch
+  devices (`pointer: coarse`) and narrow screens.
+- `js/ui.js` provides screen navigation; How to Play, Settings and the Back buttons already work.

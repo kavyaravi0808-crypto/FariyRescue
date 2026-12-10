@@ -8,6 +8,8 @@
   function boot() {
     document.body.classList.add('fr-ready');
     FR.Background.init();
+    FR.UI.wireNavigation();
+    document.body.setAttribute('data-screen', 'menu');
   }
 
   if (document.readyState === 'loading') {
