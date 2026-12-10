@@ -45,3 +45,11 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
   variant carries a twinkling wand. `Renderer.drawCage` draws the golden bubble cage around captives.
 - Sparkle trails follow the Guardian and each follower. Rescue is temporarily triggered by standing on the cage
   cell (replaced by sprite collision in step 9).
+
+## 8. Maze generation and layouts
+- `js/maze.js`: text-grid level format (legend documented at the top of the file), `Maze.parse` into entity lists
+  and wall queries (hidden passages are walkable but drawn as walls), `Maze.validate` structural checks, and a
+  seeded recursive-backtracker generator with optional braiding for loops.
+- `tools/preview-maze.js` prints generated mazes with a coordinate ruler; the realm layouts were sketched from these.
+- First automated tests (`tests/harness.js`, `tests/maze.test.js`, `node tests/run-tests.js`).
+- `Game.loadMaze` builds a playable board from a grid; the demo board is now a generated maze.

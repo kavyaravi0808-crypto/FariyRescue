@@ -75,7 +75,7 @@
 
     for (var y = 0; y < w.rows; y++) {
       for (var x = 0; x < w.cols; x++) {
-        if (w.isWall(x, y)) this.drawWall(c, x, y); else this.drawFloor(c, x, y);
+        if (this.solid(x, y)) this.drawWall(c, x, y); else this.drawFloor(c, x, y);
       }
     }
 
@@ -87,6 +87,12 @@
     c.fillRect(0, 0, bw, bh);
   };
 
+  /** Tiles drawn as walls (includes hidden passages, which look like walls but can be walked through). */
+  Renderer.prototype.solid = function (x, y) {
+    var w = this.world;
+    return w.looksWall ? w.looksWall(x, y) : w.isWall(x, y);
+  };
+
   Renderer.prototype.drawFloor = function (c, x, y) {
     var T = this.T, th = this.theme, px = x * T, py = y * T, w = this.world;
     c.fillStyle = (x + y) % 2 ? th.floor[0] : th.floor[1];
@@ -96,8 +102,8 @@
     c.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
 
     // depth shading next to walls
-    if (w.isWall(x, y - 1)) { var g = c.createLinearGradient(0, py, 0, py + 14); g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px, py, T, 14); }
-    if (w.isWall(x - 1, y)) { var g2 = c.createLinearGradient(px, 0, px + 10, 0); g2.addColorStop(0, 'rgba(0,0,0,0.3)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(px, py, 10, T); }
+    if (this.solid(x, y - 1)) { var g = c.createLinearGradient(0, py, 0, py + 14); g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px, py, T, 14); }
+    if (this.solid(x - 1, y)) { var g2 = c.createLinearGradient(px, 0, px + 10, 0); g2.addColorStop(0, 'rgba(0,0,0,0.3)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(px, py, 10, T); }
 
     // small ground flecks
     var h = hash(x, y, 3);
@@ -209,7 +215,7 @@
     }
 
     // lit rim on walls that border walkable floor
-    if (!this.world.isWall(x, y + 1)) { c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(px, py + T - 3, T, 3); }
+    if (!this.solid(x, y + 1)) { c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(px, py + T - 3, T, 3); }
   };
 
   /* ------------------------------------------------------------------ */

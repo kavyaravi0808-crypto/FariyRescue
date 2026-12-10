@@ -33,6 +33,17 @@
     this.emit('load', this);
   };
 
+  /** Load a level from its grid layout (parsed with FR.Maze). Mechanics are layered on in later steps. */
+  Game.prototype.loadMaze = function (level) {
+    var m = FR.Maze.parse(level);
+    this.maze = m;
+    this.loadWorld({
+      cols: m.cols, rows: m.rows, theme: level.theme || 'glade', start: m.start, fairies: m.fairies,
+      isWall: m.isWall
+    });
+    this.looksWall = m.looksWall;
+  };
+
   Game.prototype.isWall = function (x, y) {
     if (x < 0 || y < 0 || x >= this.cols || y >= this.rows) return true;
     return this.wallFn(x, y);

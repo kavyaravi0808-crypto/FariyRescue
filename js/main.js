@@ -10,24 +10,20 @@
   var running = false;
   var lastTime = 0;
 
-  /** Temporary showcase board used while the real maze system is being built. */
-  function demoWorld(themeName) {
-    var cols = 15, rows = 11;
-    return {
-      cols: cols, rows: rows, theme: themeName, start: { x: 1, y: 1 }, fairies: [{ x: 5, y: 3 }, { x: 11, y: 5 }, { x: 3, y: 9 }, { x: 13, y: 9 }],
-      isWall: function (x, y) {
-        if (x < 0 || y < 0 || x >= cols || y >= rows) return true;
-        if (x === 0 || y === 0 || x === cols - 1 || y === rows - 1) return true;
-        return x % 2 === 0 && y % 2 === 0 && FR.Util.hash(x, y, 1) > 0.25;
-      }
-    };
+  /** Temporary showcase level built with the maze generator until the real levels arrive (step 11). */
+  function demoLevel(themeName) {
+    var grid = FR.Maze.generate(15, 11, 5, 0.14).map(function (r) { return r.split(''); });
+    grid[1][1] = 'P';
+    grid[9][13] = 'E';
+    [[7, 1], [13, 3], [3, 9], [7, 5]].forEach(function (p) { grid[p[1]][p[0]] = 'F'; });
+    return { theme: themeName, grid: grid.map(function (r) { return r.join(''); }) };
   }
 
   function startGameScreen(themeName) {
     FR.UI.show('game');
     if (!renderer) renderer = new FR.Renderer(FR.$('gameCanvas'));
     if (!game) game = new FR.Game();
-    game.loadWorld(demoWorld(themeName || 'glade'));
+    game.loadMaze(demoLevel(themeName || 'glade'));
     renderer.setWorld(game);
     FR.Input.clear();
     FR.Input.setEnabled(true);
@@ -54,7 +50,7 @@
     FR.Input.init(FR.$('gameCanvas'), {
       move: function (dir) { if (game) game.queueMove(dir); },
       pause: function () { if (game) game.togglePause(); },
-      restart: function () { if (game) game.loadWorld(demoWorld(game.theme)); renderer.setWorld(game); },
+      restart: function () { if (game) { game.loadMaze(demoLevel(game.theme)); renderer.setWorld(game); } },
       mute: function () { /* sound arrives with the audio system */ }
     });
 
