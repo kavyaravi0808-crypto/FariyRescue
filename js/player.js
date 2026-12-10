@@ -46,7 +46,7 @@
     if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
     if (this.bump > 0) this.bump = Math.max(0, this.bump - dt * 6);
 
-    var leftover = 0;
+    var leftover = dt;   // time available to start the next step this frame
     if (this.moving) {
       this.t += dt / FR.C.STEP_TIME;
       if (this.t < 1) {
@@ -73,6 +73,9 @@
         this.gx = nx; this.gy = ny;
         this.t = Math.min(0.9, leftover / FR.C.STEP_TIME);
         this.moving = true;
+        var e0 = ease(this.t);
+        this.px = this.fromX + (nx - this.fromX) * e0;
+        this.py = this.fromY + (ny - this.fromY) * e0;
         this.history.push({ x: nx, y: ny });
         if (this.history.length > 64) this.history.shift();
         game.onStep(this, dir);

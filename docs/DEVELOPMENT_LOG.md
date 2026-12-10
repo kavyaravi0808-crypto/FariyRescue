@@ -53,3 +53,12 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - `tools/preview-maze.js` prints generated mazes with a coordinate ruler; the realm layouts were sketched from these.
 - First automated tests (`tests/harness.js`, `tests/maze.test.js`, `node tests/run-tests.js`).
 - `Game.loadMaze` builds a playable board from a grid; the demo board is now a generated maze.
+
+## 9. Sprite collision detection
+- `js/collision.js`: circle-vs-circle sprite collision using visual (interpolated) positions in tile units, hit
+  radii per entity type, and a cell lookup helper.
+- Fairy rescue now uses real sprite contact (the cage opens when the Guardian is half a tile away) instead of the
+  interim tile-equality rule.
+- `js/effects.js` turns game events into particles/shake so rules code stays free of rendering.
+- Player glide now starts on the same frame as the key press. `tests/collision.test.js` covers walls, gliding,
+  rescue contact and followers.

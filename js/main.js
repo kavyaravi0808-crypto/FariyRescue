@@ -8,6 +8,7 @@
   var renderer = null;
   var game = null;
   var running = false;
+  var effectsAttached = false;
   var lastTime = 0;
 
   /** Temporary showcase level built with the maze generator until the real levels arrive (step 11). */
@@ -22,9 +23,10 @@
   function startGameScreen(themeName) {
     FR.UI.show('game');
     if (!renderer) renderer = new FR.Renderer(FR.$('gameCanvas'));
-    if (!game) game = new FR.Game();
+    if (!game) { game = new FR.Game(); }
     game.loadMaze(demoLevel(themeName || 'glade'));
     renderer.setWorld(game);
+    if (!effectsAttached) { FR.Effects.attach(game, renderer); effectsAttached = true; }
     FR.Input.clear();
     FR.Input.setEnabled(true);
     FR.Background.stop();

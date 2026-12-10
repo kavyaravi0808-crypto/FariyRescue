@@ -67,6 +67,16 @@
     this.time += dt;
     this.player.update(dt, this, held);
     for (var i = 0; i < this.fairies.length; i++) this.fairies[i].update(dt, this);
+    this.checkContacts();
+  };
+
+  /** Sprite collisions between the player and everything it can touch. */
+  Game.prototype.checkContacts = function () {
+    var p = this.player, R = FR.Collision.RADIUS, i;
+    for (i = 0; i < this.fairies.length; i++) {
+      var f = this.fairies[i];
+      if (!f.rescued && FR.Collision.playerTouches(p, f.x, f.y, R.fairy)) this.rescueFairy(f);
+    }
   };
 
   /** Free a caged fairy; she joins the follower chain behind the player. */
@@ -81,14 +91,7 @@
 
   /* ---- hooks called by the player ---- */
   Game.prototype.onStep = function (player) { this.moves++; this.emit('step', player); };
-  Game.prototype.onArrive = function (player) {
-    // (interim rule until sprite collision lands) rescue a fairy when standing on her cage
-    for (var i = 0; i < this.fairies.length; i++) {
-      var f = this.fairies[i];
-      if (!f.rescued && f.x === player.gx && f.y === player.gy) this.rescueFairy(f);
-    }
-    this.emit('arrive', player);
-  };
+  Game.prototype.onArrive = function (player) { this.emit('arrive', player); };
   Game.prototype.onBlocked = function (player) { this.emit('blocked', player); };
 
   FR.Game = Game;
