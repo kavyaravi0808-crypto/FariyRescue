@@ -24,7 +24,7 @@
       FR.Effects.attach(game, renderer);
       game.on('hint', function (h) { if (hintsOn) FR.UI.hint(h.text); });
       game.on('energy', refreshEnergy);
-      game.on('load', refreshEnergy);
+      game.on('ready', refreshEnergy);
       game.on('lose', function (info) {
         FR.UI.hint(info.reason === 'energy' ? 'Out of magic energy! Restarting the level...' : 'The rescue failed. Restarting...');
         setTimeout(function () { if (game.state === 'lost') startLevel(levelIndex); }, 2400);

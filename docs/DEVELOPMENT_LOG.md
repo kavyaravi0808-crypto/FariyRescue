@@ -87,3 +87,15 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - Level 2 (Whispering Garden, 15x9): two doors, two switches, 3 optional crystals; par 32, energy 40. The solver now
   tracks switch states and energy; tests prove both doors and both switches are mandatory.
 - `tests/switches.test.js` covers toggling, door letters, blocked feedback and energy rules.
+
+## 13. Level 3 - Enchanted Forest Maze
+- New mechanics: **keys and locked gates** (a key is consumed by one gate), **hidden passages** (walkable cells drawn
+  as wall and revealed when the Guardian gets adjacent), **moving barriers** ("thorn guardians") that glide one tile per
+  player step along a track, bounce at the ends, can't be entered and wait rather than squash the player. An arrow
+  telegraphs each guardian's next tile.
+- Level 3 (Enchanted Forest, 17x11, tree-shaped maze): three fairies, one key + gate, two secret passages (one hides a
+  fairy, one is the only way to the exit), six crystals and one guardian whose start phase forces a 2-move wait.
+  Par 118, energy 145.
+- Solver extended with keys, locks, hidden cells and mover state. Tests prove each mechanic is mandatory and that the
+  guardian changes the optimal route (`tests/mechanics3.test.js`).
+- Fix: energy readout now refreshes after the level finishes loading (`ready` event).

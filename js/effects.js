@@ -50,6 +50,32 @@
         renderer.shake = Math.max(renderer.shake, 0.15);
       });
 
+      game.on('key', function (k) {
+        var pos = centre(k.x, k.y);
+        fx.burst(pos.x, pos.y, '#ffd45e', 16, 100, 0.8);
+        fx.ring(pos.x, pos.y, '#ffd45e', 34);
+        fx.text(pos.x, pos.y - 18, 'Key!', '#fff4c2');
+      });
+
+      game.on('unlock', function (lk) {
+        var pos = centre(lk.x, lk.y);
+        fx.burst(pos.x, pos.y, '#ffd45e', 30, 140, 1);
+        fx.ring(pos.x, pos.y, '#fff4c2', 48);
+        renderer.shake = Math.max(renderer.shake, 0.25);
+      });
+
+      game.on('lockBlocked', function () {
+        var p = game.player.centre();
+        fx.text(p.x, p.y - 26, 'Need a key', '#ffe38a');
+      });
+
+      game.on('secret', function (h) {
+        var pos = centre(h.x, h.y);
+        fx.burst(pos.x, pos.y, '#fff3aa', 24, 90, 1);
+        fx.ring(pos.x, pos.y, '#fff3aa', 40);
+        fx.text(pos.x, pos.y - 18, 'Secret path!', '#fff3aa');
+      });
+
       game.on('doorBlocked', function () {
         var p = game.player.centre();
         fx.text(p.x, p.y - 26, 'Locked', '#ffc0e3');

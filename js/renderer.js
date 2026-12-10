@@ -50,6 +50,7 @@
     this.layer.width = this.canvas.width;
     this.layer.height = this.canvas.height;
     this.buildStatic();
+    this.buildHiddenSprites();
   };
 
   /** Convert a client (screen) point into board pixel coordinates. */
@@ -89,8 +90,21 @@
 
   /** Tiles drawn as walls (includes hidden passages, which look like walls but can be walked through). */
   Renderer.prototype.solid = function (x, y) {
-    var w = this.world;
-    return w.looksWall ? w.looksWall(x, y) : w.isWall(x, y);
+    return this.world.isWall(x, y);
+  };
+
+  /** Pre-render a wall sprite for every hidden passage so it can be drawn on top of the floor until discovered. */
+  Renderer.prototype.buildHiddenSprites = function () {
+    this.hiddenSprites = {};
+    var w = this.world, T = this.T, list = w.hidden || [];
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i], cv = document.createElement('canvas');
+      cv.width = Math.ceil(T * this.pxScale); cv.height = Math.ceil(T * this.pxScale);
+      var c = cv.getContext('2d');
+      c.setTransform(this.pxScale, 0, 0, this.pxScale, -h.x * T * this.pxScale, -h.y * T * this.pxScale);
+      this.drawWall(c, h.x, h.y);
+      this.hiddenSprites[h.x + ',' + h.y] = cv;
+    }
   };
 
   Renderer.prototype.drawFloor = function (c, x, y) {
@@ -266,9 +280,14 @@
   Renderer.prototype.drawEntities = function (world, t) {
     var i, T = this.T;
     if (world.exit) this.drawExit(world.exit, world.exitAnim || 0, t);
+    var hid = world.hidden || [];
+    for (i = 0; i < hid.length; i++) this.drawHidden(hid[i], t);
     var sws = world.switches || [], drs = world.doors || [];
     for (i = 0; i < sws.length; i++) this.drawSwitch(sws[i], t);
     for (i = 0; i < drs.length; i++) if (drs[i].anim < 0.98) this.drawDoor(drs[i], t);
+    var locks = world.locks || [], keys = world.keyItems || [], movers = world.movers || [];
+    for (i = 0; i < locks.length; i++) if (locks[i].anim < 0.98) this.drawLock(locks[i], t);
+    for (i = 0; i < keys.length; i++) if (!keys[i].taken) this.drawKey((keys[i].x + 0.5) * T, (keys[i].y + 0.5) * T, t, keys[i].phase);
     var crystals = world.crystals || [];
     for (i = 0; i < crystals.length; i++) {
       if (!crystals[i].taken) this.drawCrystal((crystals[i].x + 0.5) * T, (crystals[i].y + 0.5) * T, t, crystals[i].phase);
@@ -292,6 +311,7 @@
         this.drawFairy(gc.x, gc.y, { color: g.color, rgb: g.rgb, t: t, phase: g.phase, scale: 1.2, facing: g.facing });
       }
     }
+    for (i = 0; i < movers.length; i++) this.drawMover(movers[i], world, t);
     if (world.player) {
       var p = world.player, pc = p.centre();
       var blink = p.invuln > 0 && Math.floor(t * 14) % 2 === 0;
@@ -444,6 +464,94 @@
     ctx.fillText(d.id.toUpperCase(), x + T / 2, y + T / 2 + 1);
     ctx.restore();
     this.glow(x + T / 2, y + T / 2, 30, k.rgb, 0.22 * a);
+  };
+
+  /** Hidden passage: looks exactly like the wall around it, with a faint glimmer, until discovered. */
+  Renderer.prototype.drawHidden = function (h, t) {
+    var ctx = this.ctx, T = this.T, sp = this.hiddenSprites && this.hiddenSprites[h.x + ',' + h.y];
+    var a = 1 - h.anim;
+    if (sp && a > 0.01) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = a;
+      ctx.drawImage(sp, h.x * T * this.pxScale, h.y * T * this.pxScale);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+    if (!h.found) {
+      var g = 0.5 + 0.5 * Math.sin(t * 2.2 + h.x * 1.7 + h.y);
+      this.glow((h.x + 0.5) * T + Math.sin(t + h.y) * 6, (h.y + 0.5) * T + Math.cos(t * 1.3 + h.x) * 6, 10, '255,243,170', 0.12 + 0.22 * g);
+    }
+  };
+
+  /** Golden key. */
+  Renderer.prototype.drawKey = function (x, y, t, phase) {
+    var ctx = this.ctx, bob = Math.sin(t * 2.6 + phase) * 2.4;
+    this.glow(x, y + bob, 24, '255,212,94', 0.4);
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.rotate(-0.6 + Math.sin(t * 1.5 + phase) * 0.12);
+    ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-6, 0, 5, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(11, 0); ctx.moveTo(8, 0); ctx.lineTo(8, 5); ctx.moveTo(11, 0); ctx.lineTo(11, 4); ctx.stroke();
+    ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-1, -1); ctx.lineTo(10, -1); ctx.stroke();
+    ctx.restore();
+  };
+
+  /** Locked gate: a thorn-and-gold gate with a padlock; opens permanently with one key. */
+  Renderer.prototype.drawLock = function (lk, t) {
+    var ctx = this.ctx, T = this.T, x = lk.x * T, y = lk.y * T, a = 1 - lk.anim;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(40,20,5,0.88)';
+    ctx.fillRect(x + 2, y + 2, T - 4, T - 4);
+    ctx.strokeStyle = '#c8a24e'; ctx.lineWidth = 3;
+    for (var i = 0; i < 3; i++) {
+      var bx = x + 10 + i * 14;
+      ctx.beginPath(); ctx.moveTo(bx, y + 4 - lk.anim * 10); ctx.lineTo(bx, y + T - 4); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 2; ctx.strokeRect(x + 3, y + 3, T - 6, T - 6);
+    var cx = x + T / 2, cy = y + T / 2 + 2;
+    ctx.fillStyle = '#ffd45e';
+    ctx.beginPath(); ctx.rect(cx - 7, cy - 2, 14, 11); ctx.fill();
+    ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(cx, cy - 2, 5, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#3a1a00'; ctx.beginPath(); ctx.arc(cx, cy + 3, 1.8, 0, TAU); ctx.fill();
+    ctx.restore();
+    this.glow(x + T / 2, y + T / 2, 28, '255,212,94', 0.2 * a * (0.7 + 0.3 * Math.sin(t * 3)));
+  };
+
+  /** Moving barrier: a thorned shield of dark magic that glides along its track; an arrow shows where it goes next. */
+  Renderer.prototype.drawMover = function (mv, world, t) {
+    var ctx = this.ctx, T = this.T, k = Math.min(1, mv.slide), e = 1 - (1 - k) * (1 - k);
+    var cx = ((mv.prevX + (mv.x - mv.prevX) * e) + 0.5) * T, cy = ((mv.prevY + (mv.y - mv.prevY) * e) + 0.5) * T;
+    var nx = world.moverNext ? world.moverNext(mv) : null;
+    if (nx) {
+      var ax = (nx.x + 0.5) * T, ay = (nx.y + 0.5) * T, ang = Math.atan2(ay - cy, ax - cx);
+      ctx.save();
+      ctx.translate(cx + (nx.x - mv.x) * T * 0.62, cy + (nx.y - mv.y) * T * 0.62);
+      ctx.rotate(ang);
+      ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 6);
+      ctx.fillStyle = '#ff9ec7';
+      ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-4, -6); ctx.lineTo(-1, 0); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    this.glow(cx, cy, 34, '255,120,190', 0.4);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.sin(t * 1.6) * 0.08);
+    var g = ctx.createRadialGradient(0, -3, 3, 0, 0, 20);
+    g.addColorStop(0, '#5b1a6e'); g.addColorStop(1, '#1b0838');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6, r = i % 2 ? 12 : 21; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ff8fc7'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#ffd1f0';
+    ctx.beginPath(); ctx.ellipse(0, 0, 6, 4 + Math.sin(t * 5) * 1, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2b0b40'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, TAU); ctx.fill();
+    ctx.restore();
   };
 
   /** Exit portal: a dim sealed ring until all fairies are free, then a swirling golden gateway. */

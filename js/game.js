@@ -49,7 +49,11 @@
     this.hintsShown = {};
     this.setupCollectibles(m, level);
     this.setupSwitches(m);
+    this.setupKeys(m);
+    this.setupHidden(m);
+    this.setupMovers(level);
     this.setupResources(level);
+    this.emit('ready', this);
     this.hint('start');
   };
 
@@ -104,6 +108,70 @@
     this.hint('switch');
   };
 
+  /* ---------------- keys and locked gates ---------------- */
+  Game.prototype.setupKeys = function (m) {
+    this.keyItems = m.keys.map(function (p, i) { return { x: p.x, y: p.y, taken: false, phase: i * 0.9 }; });
+    this.locks = m.locks.map(function (p) { return { x: p.x, y: p.y, open: false, anim: 0 }; });
+    this.keyCount = 0;
+  };
+
+  Game.prototype.lockAt = function (x, y) {
+    for (var i = 0; i < this.locks.length; i++) if (this.locks[i].x === x && this.locks[i].y === y) return this.locks[i];
+    return null;
+  };
+
+  /* ---------------- hidden passages ---------------- */
+  /** Hidden cells are walkable but drawn as walls until the Guardian gets close enough to sense them. */
+  Game.prototype.setupHidden = function (m) {
+    this.hidden = m.hidden.map(function (p) { return { x: p.x, y: p.y, found: false, anim: 0 }; });
+  };
+
+  Game.prototype.revealNear = function (px, py) {
+    for (var i = 0; i < this.hidden.length; i++) {
+      var h = this.hidden[i];
+      if (!h.found && Math.abs(h.x - px) + Math.abs(h.y - py) <= 1) {
+        h.found = true;
+        this.emit('secret', h);
+        this.hint('secret');
+      }
+    }
+  };
+
+  /* ---------------- moving barriers (turn based) ---------------- */
+  /** A mover glides one tile along its path every time the player completes a step, bouncing at both ends.
+   *  It cannot be entered; if its next tile holds the player it waits a beat. */
+  Game.prototype.setupMovers = function (level) {
+    this.movers = (level.movers || []).map(function (def) {
+      var cells = def.path.map(function (c) { return { x: c[0], y: c[1] }; });
+      var i0 = def.start || 0, c0 = cells[i0];
+      return { path: cells, idx: i0, dir: def.dir || 1, prevX: c0.x, prevY: c0.y, x: c0.x, y: c0.y, slide: 1 };
+    });
+  };
+
+  Game.prototype.moverAt = function (x, y) {
+    for (var i = 0; i < this.movers.length; i++) if (this.movers[i].x === x && this.movers[i].y === y) return this.movers[i];
+    return null;
+  };
+
+  /** The tile a mover will glide to on the next beat (drawn as a warning arrow). */
+  Game.prototype.moverNext = function (mv) {
+    var d = mv.dir, n = mv.idx + d;
+    if (n < 0 || n >= mv.path.length) n = mv.idx - d;
+    return mv.path[n] || null;
+  };
+
+  Game.prototype.advanceMovers = function () {
+    for (var i = 0; i < this.movers.length; i++) {
+      var mv = this.movers[i], n = mv.idx + mv.dir;
+      if (n < 0 || n >= mv.path.length) { mv.dir = -mv.dir; n = mv.idx + mv.dir; }
+      var c = mv.path[n];
+      if (!c || (c.x === this.player.gx && c.y === this.player.gy)) continue;   // waits if the player stands there
+      mv.prevX = mv.x; mv.prevY = mv.y;
+      mv.idx = n; mv.x = c.x; mv.y = c.y; mv.slide = 0;
+    }
+    this.emit('moversMoved', this.movers);
+  };
+
   /** Limited magic energy: every step costs one point. Levels without an `energy` value are unlimited. */
   Game.prototype.setupResources = function (level) {
     this.energyMax = level.energy == null ? null : level.energy;
@@ -136,6 +204,9 @@
     if (b && !b.open) return false;
     var d = this.doors && this.doorAt(x, y);
     if (d && !d.open) return false;
+    var lk = this.locks && this.lockAt(x, y);
+    if (lk && !lk.open && this.keyCount < 1) return false;
+    if (this.movers && this.moverAt(x, y)) return false;
     if (this.energy != null && this.energy <= 0) return false;
     return true;
   };
@@ -162,6 +233,9 @@
       dr.anim += ((dr.open ? 1 : 0) - dr.anim) * Math.min(1, dt * 9);
     }
     for (j = 0; j < this.switches.length; j++) this.switches[j].pulse = Math.max(0, this.switches[j].pulse - dt * 2);
+    for (j = 0; j < this.locks.length; j++) if (this.locks[j].open && this.locks[j].anim < 1) this.locks[j].anim = Math.min(1, this.locks[j].anim + dt * 3);
+    for (j = 0; j < this.hidden.length; j++) if (this.hidden[j].found && this.hidden[j].anim < 1) this.hidden[j].anim = Math.min(1, this.hidden[j].anim + dt * 2.5);
+    for (j = 0; j < this.movers.length; j++) if (this.movers[j].slide < 1) this.movers[j].slide = Math.min(1, this.movers[j].slide + dt / FR.C.STEP_TIME);
     if (this.exitOpen() && this.exitAnim < 1) this.exitAnim = Math.min(1, this.exitAnim + dt * 1.5);
     this.checkContacts();
   };
@@ -172,6 +246,13 @@
     for (i = 0; i < this.fairies.length; i++) {
       var f = this.fairies[i];
       if (!f.rescued && FR.Collision.playerTouches(p, f.x, f.y, R.fairy)) this.rescueFairy(f);
+    }
+    for (i = 0; i < this.keyItems.length; i++) {
+      var ky = this.keyItems[i];
+      if (!ky.taken && FR.Collision.playerTouches(p, ky.x, ky.y, R.key)) {
+        ky.taken = true; this.keyCount++;
+        this.emit('key', ky); this.hint('key');
+      }
     }
     for (i = 0; i < this.crystals.length; i++) {
       var c = this.crystals[i];
@@ -231,6 +312,9 @@
   /* ---- hooks called by the player ---- */
   Game.prototype.onStep = function (player) {
     this.moves++;
+    var lk = this.lockAt(player.gx, player.gy);
+    if (lk && !lk.open) { lk.open = true; this.keyCount--; this.emit('unlock', lk); this.hint('unlock'); }
+    this.advanceMovers();
     if (this.energy != null) { this.energy--; this.emit('energy', this.energy); }
     this.emit('step', player);
   };
@@ -238,6 +322,11 @@
   Game.prototype.onArrive = function (player) {
     var sw = this.switchAt(player.gx, player.gy);
     if (sw) this.toggleSwitch(sw);
+    this.revealNear(player.gx, player.gy);
+    for (var mi = 0; mi < this.movers.length; mi++) {
+      var mv = this.movers[mi];
+      if (Math.abs(mv.x - player.gx) + Math.abs(mv.y - player.gy) <= 3) this.hint('moverNear');
+    }
     this.emit('arrive', player);
     // out of energy on arrival (reaching the open exit is checked first by contact, so a last-step win still counts)
     if (this.energy != null && this.energy <= 0 && this.state === 'playing') {
@@ -247,6 +336,8 @@
   };
   Game.prototype.onBlocked = function (player, x, y) {
     var b = this.barrierAt && this.barrierAt(x, y);
+    var lk = this.lockAt && this.lockAt(x, y);
+    if (lk && !lk.open && this.keyCount < 1) { this.emit('lockBlocked', lk); this.hint('lockBlocked'); }
     var dr = this.doorAt && this.doorAt(x, y);
     if (dr && !dr.open) { this.emit('doorBlocked', dr); this.hint('doorBlocked'); }
     if (b && !b.open) { this.emit('barrierBlocked', { need: this.barrierNeed, have: this.collected }); this.hint('barrierBlocked'); }
