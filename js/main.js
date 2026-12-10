@@ -7,6 +7,7 @@
 
   function boot() {
     document.body.classList.add('fr-ready');
+    FR.Background.init();
   }
 
   if (document.readyState === 'loading') {

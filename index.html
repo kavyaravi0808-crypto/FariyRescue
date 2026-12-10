@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#140a33">
   <title>Fairy Rescue</title>
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/animations.css">
 </head>
 <body>
   <noscript>Fairy Rescue needs JavaScript enabled to run.</noscript>
@@ -16,10 +18,35 @@
 
   <main id="app">
     <section id="screen-menu" class="screen is-active" aria-label="Main menu">
-      <h1>Fairy Rescue</h1>
+      <div class="menu-card">
+        <svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <radialGradient id="mg" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#fff"/><stop offset="0.45" stop-color="#7df3ff"/>
+              <stop offset="1" stop-color="#6a3fd6" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="32" cy="32" r="30" fill="url(#mg)" opacity="0.75"/>
+          <ellipse cx="21" cy="27" rx="12" ry="6.5" transform="rotate(-30 21 27)" fill="#ffd1f0" opacity="0.92"/>
+          <ellipse cx="43" cy="27" rx="12" ry="6.5" transform="rotate(30 43 27)" fill="#ffd1f0" opacity="0.92"/>
+          <circle cx="32" cy="36" r="6.5" fill="#fff4c2"/>
+          <circle cx="32" cy="25" r="4.4" fill="#ffe9d6"/>
+          <path d="M32 4l2.4 5.6 5.6 2.4-5.6 2.4L32 20l-2.4-5.6L24 12l5.6-2.4z" fill="#ffd45e"/>
+        </svg>
+        <h1 class="logo"><span class="logo__top">Fairy</span><span class="logo__bottom">Rescue</span></h1>
+        <p class="tagline">Free the fairies &middot; Escape the maze</p>
+        <nav class="menu-buttons" aria-label="Main menu">
+          <button class="btn btn--primary" id="btnPlay" type="button">Play Game</button>
+          <button class="btn" id="btnLevels" type="button">Level Selection</button>
+          <button class="btn" id="btnHow" type="button">How to Play</button>
+          <button class="btn" id="btnSettings" type="button">Settings</button>
+        </nav>
+      </div>
+      <div class="version">FAIRY RESCUE &middot; v1.0</div>
     </section>
   </main>
 
+  <script src="js/background.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

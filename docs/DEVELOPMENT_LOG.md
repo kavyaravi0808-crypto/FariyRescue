@@ -10,3 +10,9 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 ## 2. HTML5 entry point
 - Added `index.html` (viewport/meta tags, backdrop canvas, main app container) and `js/main.js`, which boots the
   shared `FR` namespace used by every module.
+
+## 3. Fantasy homepage UI
+- Main menu with glowing logo, mascot fairy and the four menu buttons (Play, Level Selection, How to Play, Settings).
+- `css/style.css` defines the palette (purple, lavender, midnight, cyan, gold, pink) and the styled button system.
+- `js/background.js` renders the animated sky: twinkling stars, moon, shooting stars, parallax hills, a castle
+  silhouette and floating magical particles.
