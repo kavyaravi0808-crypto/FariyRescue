@@ -23,3 +23,10 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - Breakpoints for tablets (<=900px), phones (<=760px / <=400px) and phone landscape; the d-pad is shown for touch
   devices (`pointer: coarse`) and narrow screens.
 - `js/ui.js` provides screen navigation; How to Play, Settings and the Back buttons already work.
+
+## 5. HTML5 Canvas rendering system
+- `js/config.js`: constants, the seven realm themes (palette + wall style) and small utilities.
+- `js/renderer.js`: fits the board to the stage, HiDPI scaling, pre-rendered static layer (themed floors and walls:
+  bushes, hedges, trees, crystals, shadow rock, temple stone, castle brick), per-frame entity pass, screen shake/flash.
+- `js/particles.js`: sparks, rings, floating text and ambient fireflies.
+- `Play Game` now opens the game screen with a temporary showcase board (replaced by real mazes in step 8).
