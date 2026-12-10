@@ -8,30 +8,38 @@
   var renderer = null;
   var game = null;
   var running = false;
-  var effectsAttached = false;
   var lastTime = 0;
 
-  /** Temporary showcase level built with the maze generator until the real levels arrive (step 11). */
-  function demoLevel(themeName) {
-    var grid = FR.Maze.generate(15, 11, 5, 0.14).map(function (r) { return r.split(''); });
-    grid[1][1] = 'P';
-    grid[9][13] = 'E';
-    [[7, 1], [13, 3], [3, 9], [7, 5]].forEach(function (p) { grid[p[1]][p[0]] = 'F'; });
-    return { theme: themeName, grid: grid.map(function (r) { return r.join(''); }) };
-  }
+  var levelIndex = 0;
+  var hintsOn = true;
 
-  function startGameScreen(themeName) {
+  /** Start (or restart) level `index` (0-based). */
+  function startLevel(index) {
+    levelIndex = Math.max(0, Math.min(FR.Levels.length - 1, index));
+    var level = FR.Levels[levelIndex];
     FR.UI.show('game');
     if (!renderer) renderer = new FR.Renderer(FR.$('gameCanvas'));
-    if (!game) { game = new FR.Game(); }
-    game.loadMaze(demoLevel(themeName || 'glade'));
+    if (!game) {
+      game = new FR.Game();
+      FR.Effects.attach(game, renderer);
+      game.on('hint', function (h) { if (hintsOn) FR.UI.hint(h.text); });
+      game.on('win', function () {
+        FR.UI.hint('RESCUE SUCCESSFUL!');
+        setTimeout(function () { if (game.state === 'won') FR.UI.show('menu'); }, 2600);
+      });
+    }
+    FR.UI.hint(null);
+    game.loadMaze(level);
     renderer.setWorld(game);
-    if (!effectsAttached) { FR.Effects.attach(game, renderer); effectsAttached = true; }
+    FR.$('hudLevel').textContent = String(level.id);
+    FR.$('hudLevelName').textContent = level.name;
     FR.Input.clear();
     FR.Input.setEnabled(true);
     FR.Background.stop();
     if (!running) { running = true; lastTime = performance.now(); requestAnimationFrame(tick); }
   }
+
+  FR.startLevel = startLevel;
 
   function tick(now) {
     if (!running) return;
@@ -52,11 +60,12 @@
     FR.Input.init(FR.$('gameCanvas'), {
       move: function (dir) { if (game) game.queueMove(dir); },
       pause: function () { if (game) game.togglePause(); },
-      restart: function () { if (game) { game.loadMaze(demoLevel(game.theme)); renderer.setWorld(game); } },
+      restart: function () { if (game && FR.UI.current() === 'game') startLevel(levelIndex); },
       mute: function () { /* sound arrives with the audio system */ }
     });
 
-    FR.UI.bind('btnPlay', function () { startGameScreen(new URLSearchParams(location.search).get('theme')); });
+    FR.UI.bind('btnPlay', function () { startLevel(0); });
+    FR.UI.bind('btnRestart', function () { startLevel(levelIndex); });
 
     window.addEventListener('resize', function () { if (renderer && running) renderer.resize(); });
     if (window.ResizeObserver) {

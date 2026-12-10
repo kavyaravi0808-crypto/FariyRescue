@@ -69,3 +69,12 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - `barrierNeed` per level overrides the default of "all crystals on the level".
 - Blocked moves into a closed barrier show the "have/need" feedback. `tests/barrier.test.js` covers blocking,
   opening and the default requirement.
+
+## 11. Level 1 - Fairy Rescue Basics
+- `js/levels.js` holds the level definitions; Level 1 is a 13x9 Moonlit Glade with one fairy, three crystals and a
+  crystal barrier that guards the exit corridor (it cannot be bypassed - verified by test).
+- Exit portal (sealed lock until every fairy is rescued, then a golden swirl), win detection and a first score formula.
+- Tutorial hint system (start / rescue / crystal / barrierBlocked / allRescued), shown over the board.
+- `tests/solver.js` (BFS) proves solvability and gives the par move count (52); `tests/levels.test.js` replays the
+  solution through the real `Game` and also validates layouts. `tools/solve-level.js` prints the solution.
+- `Play Game` starts Level 1; restart button and R key reload the level.

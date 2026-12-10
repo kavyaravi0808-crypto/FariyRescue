@@ -265,6 +265,7 @@
   /** Entities are drawn here; later systems (crystals, switches, portals...) extend this method. */
   Renderer.prototype.drawEntities = function (world, t) {
     var i, T = this.T;
+    if (world.exit) this.drawExit(world.exit, world.exitAnim || 0, t);
     var crystals = world.crystals || [];
     for (i = 0; i < crystals.length; i++) {
       if (!crystals[i].taken) this.drawCrystal((crystals[i].x + 0.5) * T, (crystals[i].y + 0.5) * T, t, crystals[i].phase);
@@ -387,6 +388,39 @@
     ctx.beginPath(); ctx.arc(0, -19, 2.4, 0, TAU); ctx.fill();
     ctx.restore();
     this.glow(x, y, 30, '255,212,94', 0.18 * pulse);
+  };
+
+  /** Exit portal: a dim sealed ring until all fairies are free, then a swirling golden gateway. */
+  Renderer.prototype.drawExit = function (e, open, t) {
+    var ctx = this.ctx, T = this.T, x = (e.x + 0.5) * T, y = (e.y + 0.5) * T;
+    var rgb = open > 0 ? '255,212,94' : '141,107,240';
+    this.glow(x, y, 20 + 24 * open + Math.sin(t * 3) * 3, rgb, 0.25 + 0.5 * open);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(12,10,42,' + (0.7 - 0.2 * open).toFixed(2) + ')';
+    ctx.beginPath(); ctx.ellipse(0, 0, 17, 20, 0, 0, TAU); ctx.fill();
+    for (var i = 0; i < 3; i++) {
+      ctx.save();
+      ctx.rotate(t * (open ? 1.6 : 0.4) * (i % 2 ? -1 : 1) + i);
+      ctx.strokeStyle = open ? ['#fff2b8', '#ffd45e', '#ffc0e3'][i] : 'rgba(201,182,255,0.6)';
+      ctx.lineWidth = 2.4 - i * 0.5;
+      ctx.setLineDash([9 - i * 2, 6]);
+      ctx.beginPath(); ctx.ellipse(0, 0, 18 - i * 4, 21 - i * 4.5, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.setLineDash([]);
+    if (!open) {
+      ctx.fillStyle = 'rgba(201,182,255,0.85)';
+      ctx.fillRect(-5, -2, 10, 8);
+      ctx.strokeStyle = 'rgba(201,182,255,0.85)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, -2, 4, Math.PI, 0); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff';
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(0, 0, 4 + Math.sin(t * 6) * 1.2, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
   };
 
   /** Floating faceted crystal. */

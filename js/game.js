@@ -43,8 +43,29 @@
     });
     this.looksWall = m.looksWall;
     this.level = level;
+    this.exit = m.exit;
+    this.exitAnim = 0;
+    this.stats = null;
+    this.hintsShown = {};
     this.setupCollectibles(m, level);
+    this.hint('start');
   };
+
+  /** Show the level's hint for a trigger (start, rescue, allRescued, crystal, barrierBlocked...), once each. */
+  Game.prototype.hint = function (when) {
+    var hints = (this.level && this.level.hints) || {};
+    var text = hints[when];
+    if (!text || this.hintsShown[when]) return;
+    this.hintsShown[when] = true;
+    this.emit('hint', { when: when, text: text });
+  };
+
+  Game.prototype.allRescued = function () {
+    return this.fairies.length > 0 && this.followers.length === this.fairies.length;
+  };
+
+  /** The exit portal only opens after every fairy has been freed. */
+  Game.prototype.exitOpen = function () { return this.allRescued(); };
 
   /** Crystals and crystal barriers (more mechanics are added by later systems). */
   Game.prototype.setupCollectibles = function (m, level) {
@@ -92,6 +113,7 @@
       var b = this.barriers[j];
       if (b.open && b.anim < 1) b.anim = Math.min(1, b.anim + dt * 2.2);
     }
+    if (this.exitOpen() && this.exitAnim < 1) this.exitAnim = Math.min(1, this.exitAnim + dt * 1.5);
     this.checkContacts();
   };
 
@@ -106,12 +128,33 @@
       var c = this.crystals[i];
       if (!c.taken && FR.Collision.playerTouches(p, c.x, c.y, R.crystal)) this.collectCrystal(c);
     }
+    if (this.exit && this.exitOpen() && FR.Collision.playerTouches(p, this.exit.x, this.exit.y, 0.2)) this.win();
+  };
+
+  /** Points for the level: fairies, crystals and a bonus for efficient, quick play. */
+  Game.prototype.computeScore = function () {
+    var par = (this.level && this.level.par) || 40;
+    var moveBonus = Math.max(0, (par * 2 - this.moves)) * 5;
+    var timeBonus = Math.max(0, Math.round(120 - this.time)) * 2;
+    return this.followers.length * 100 + this.collected * 50 + moveBonus + timeBonus;
+  };
+
+  Game.prototype.win = function () {
+    if (this.state !== 'playing') return;
+    this.state = 'won';
+    this.stats = {
+      fairies: this.followers.length, fairiesTotal: this.fairies.length,
+      crystals: this.collected, crystalsTotal: this.crystals.length,
+      moves: this.moves, time: this.time, score: this.computeScore()
+    };
+    this.emit('win', this.stats);
   };
 
   Game.prototype.collectCrystal = function (c) {
     c.taken = true;
     this.collected++;
     this.emit('crystal', c);
+    this.hint('crystal');
     if (!this.barriersOpen() && this.barriers.length && this.collected >= this.barrierNeed) this.openBarriers();
   };
 
@@ -133,6 +176,7 @@
     f.px = f.x; f.py = f.y;
     this.followers.push(f);
     this.emit('rescue', f);
+    if (this.allRescued()) { this.emit('allRescued'); this.hint('allRescued'); } else this.hint('rescue');
   };
 
   /* ---- hooks called by the player ---- */
@@ -140,7 +184,7 @@
   Game.prototype.onArrive = function (player) { this.emit('arrive', player); };
   Game.prototype.onBlocked = function (player, x, y) {
     var b = this.barrierAt && this.barrierAt(x, y);
-    if (b && !b.open) this.emit('barrierBlocked', { need: this.barrierNeed, have: this.collected });
+    if (b && !b.open) { this.emit('barrierBlocked', { need: this.barrierNeed, have: this.collected }); this.hint('barrierBlocked'); }
     this.emit('blocked', player);
   };
 

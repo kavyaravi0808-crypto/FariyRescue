@@ -30,6 +30,17 @@
       if (el) el.addEventListener('click', fn);
     },
 
+    /** Show a floating hint card over the board for a few seconds (null hides it). */
+    hint: function (text) {
+      var el = $('hint');
+      if (!el) return;
+      clearTimeout(FR.UI._hintTimer);
+      if (!text) { el.classList.remove('is-visible'); return; }
+      el.textContent = text;
+      el.classList.add('is-visible');
+      FR.UI._hintTimer = setTimeout(function () { el.classList.remove('is-visible'); }, FR.C.HINT_TIME * 1000);
+    },
+
     wireNavigation: function () {
       var self = this;
       self.bind('btnHow', function () { self.show('how'); });
