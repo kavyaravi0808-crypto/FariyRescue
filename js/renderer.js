@@ -265,6 +265,14 @@
   /** Entities are drawn here; later systems (crystals, switches, portals...) extend this method. */
   Renderer.prototype.drawEntities = function (world, t) {
     var i, T = this.T;
+    var crystals = world.crystals || [];
+    for (i = 0; i < crystals.length; i++) {
+      if (!crystals[i].taken) this.drawCrystal((crystals[i].x + 0.5) * T, (crystals[i].y + 0.5) * T, t, crystals[i].phase);
+    }
+    var barriers = world.barriers || [];
+    for (i = 0; i < barriers.length; i++) {
+      if (barriers[i].anim < 1) this.drawBarrier(barriers[i], world.barrierNeed, world.collected, t);
+    }
     var fairies = world.fairies || [];
     for (i = 0; i < fairies.length; i++) {
       var f = fairies[i], c = f.centre();
@@ -379,6 +387,65 @@
     ctx.beginPath(); ctx.arc(0, -19, 2.4, 0, TAU); ctx.fill();
     ctx.restore();
     this.glow(x, y, 30, '255,212,94', 0.18 * pulse);
+  };
+
+  /** Floating faceted crystal. */
+  Renderer.prototype.drawCrystal = function (x, y, t, phase) {
+    var ctx = this.ctx, bob = Math.sin(t * 2.5 + phase) * 2.6;
+    this.glow(x, y + bob, 26, '125,243,255', 0.42 + 0.15 * Math.sin(t * 3 + phase));
+    ctx.save();
+    ctx.translate(x, y + bob);
+    var g = ctx.createLinearGradient(-8, -12, 8, 13);
+    g.addColorStop(0, '#f2feff'); g.addColorStop(0.5, '#7df3ff'); g.addColorStop(1, '#5b7cff');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(8, -2); ctx.lineTo(0, 13); ctx.lineTo(-8, -2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(-8, -2); ctx.lineTo(0, 1); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-8, -2); ctx.lineTo(8, -2); ctx.moveTo(0, -13); ctx.lineTo(0, 13); ctx.stroke();
+    var sh = 0.5 + 0.5 * Math.sin(t * 4 + phase * 2);
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + 0.5 * sh).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(-3, -6, 1.6, 0, TAU); ctx.fill();
+    ctx.restore();
+  };
+
+  /** Shimmering magical barrier showing how many crystals are needed to dissolve it. */
+  Renderer.prototype.drawBarrier = function (b, need, have, t) {
+    var ctx = this.ctx, T = this.T, x = b.x * T, y = b.y * T, fade = 1 - b.anim;
+    var cx = x + T / 2, cy = y + T / 2;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    var g = ctx.createLinearGradient(x, y, x + T, y + T);
+    g.addColorStop(0, 'rgba(141,107,240,0.55)');
+    g.addColorStop(0.5, 'rgba(125,243,255,0.4)');
+    g.addColorStop(1, 'rgba(255,192,227,0.55)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x + 3, y + 3, T - 6, T - 6);
+    // moving scan lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.2;
+    for (var i = 0; i < 4; i++) {
+      var ly = y + 3 + ((t * 18 + i * 11) % (T - 6));
+      ctx.beginPath(); ctx.moveTo(x + 4, ly); ctx.lineTo(x + T - 4, ly); ctx.stroke();
+    }
+    ctx.setLineDash([5, 4]);
+    ctx.lineDashOffset = -t * 14;
+    ctx.strokeStyle = 'rgba(125,243,255,0.95)';
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(x + 3, y + 3, T - 6, T - 6);
+    ctx.setLineDash([]);
+    // rune plate with the remaining crystal count
+    ctx.fillStyle = 'rgba(12,10,42,0.78)';
+    ctx.beginPath();
+    for (var k = 0; k < 6; k++) { var a = k * Math.PI / 3 + Math.PI / 6; ctx.lineTo(cx + Math.cos(a) * 11, cy + Math.sin(a) * 11); }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#fff4c2';
+    ctx.font = '700 13px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(Math.max(0, need - have)), cx, cy + 1);
+    ctx.restore();
+    this.glow(cx, cy, 30 * fade, '167,120,255', 0.35 * fade);
   };
 
   /** Soft additive glow used by many sprites. */

@@ -19,6 +19,29 @@
         fx.text(c.x, c.y - 22, 'Rescued!', '#fff4c2');
       });
 
+      game.on('crystal', function (c) {
+        var pos = centre(c.x, c.y);
+        fx.burst(pos.x, pos.y, '#7df3ff', 14, 100, 0.7);
+        fx.ring(pos.x, pos.y, '#7df3ff', 30);
+        fx.text(pos.x, pos.y - 18, '+1 crystal', '#d9fbff');
+      });
+
+      game.on('barrierOpen', function (barriers) {
+        barriers.forEach(function (b) {
+          var pos = centre(b.x, b.y);
+          fx.burst(pos.x, pos.y, '#c9b6ff', 30, 150, 1);
+          fx.burst(pos.x, pos.y, '#7df3ff', 18, 110, 0.9);
+          fx.ring(pos.x, pos.y, '#ffd45e', 50);
+        });
+        renderer.flash = 0.8;
+        renderer.shake = 0.5;
+      });
+
+      game.on('barrierBlocked', function (info) {
+        var p = game.player.centre();
+        fx.text(p.x, p.y - 26, info.have + '/' + info.need + ' crystals', '#ffc0e3');
+      });
+
       game.on('blocked', function (p) {
         var c = p.centre();
         fx.burst(c.x, c.y, '#c9b6ff', 4, 40, 0.3);

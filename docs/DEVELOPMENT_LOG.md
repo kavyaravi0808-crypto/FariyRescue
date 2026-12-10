@@ -62,3 +62,10 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - `js/effects.js` turns game events into particles/shake so rules code stays free of rendering.
 - Player glide now starts on the same frame as the key press. `tests/collision.test.js` covers walls, gliding,
   rescue contact and followers.
+
+## 10. Magical barrier mechanics
+- Crystals (`*`) are floating collectibles picked up by sprite contact; crystal barriers (`X`) are solid shimmering
+  gates that show how many crystals are still needed and dissolve (with flash + shake) once enough are collected.
+- `barrierNeed` per level overrides the default of "all crystals on the level".
+- Blocked moves into a closed barrier show the "have/need" feedback. `tests/barrier.test.js` covers blocking,
+  opening and the default requirement.

@@ -42,6 +42,24 @@
       isWall: m.isWall
     });
     this.looksWall = m.looksWall;
+    this.level = level;
+    this.setupCollectibles(m, level);
+  };
+
+  /** Crystals and crystal barriers (more mechanics are added by later systems). */
+  Game.prototype.setupCollectibles = function (m, level) {
+    this.crystals = m.crystals.map(function (p, i) { return { x: p.x, y: p.y, taken: false, phase: i * 1.3 }; });
+    this.collected = 0;
+    this.barriers = m.barriers.map(function (p) { return { x: p.x, y: p.y, open: false, anim: 0 }; });
+    this.barrierNeed = level.barrierNeed != null ? level.barrierNeed : this.crystals.length;
+  };
+
+  Game.prototype.barrierAt = function (x, y) {
+    for (var i = 0; i < this.barriers.length; i++) {
+      var b = this.barriers[i];
+      if (b.x === x && b.y === y) return b;
+    }
+    return null;
   };
 
   Game.prototype.isWall = function (x, y) {
@@ -51,7 +69,10 @@
 
   /** Can the player step onto this cell right now? */
   Game.prototype.canEnter = function (x, y) {
-    return !this.isWall(x, y);
+    if (this.isWall(x, y)) return false;
+    var b = this.barriers && this.barrierAt(x, y);
+    if (b && !b.open) return false;
+    return true;
   };
 
   Game.prototype.pause = function () { if (this.state === 'playing') { this.state = 'paused'; this.emit('pause'); } };
@@ -67,6 +88,10 @@
     this.time += dt;
     this.player.update(dt, this, held);
     for (var i = 0; i < this.fairies.length; i++) this.fairies[i].update(dt, this);
+    for (var j = 0; j < this.barriers.length; j++) {
+      var b = this.barriers[j];
+      if (b.open && b.anim < 1) b.anim = Math.min(1, b.anim + dt * 2.2);
+    }
     this.checkContacts();
   };
 
@@ -77,6 +102,27 @@
       var f = this.fairies[i];
       if (!f.rescued && FR.Collision.playerTouches(p, f.x, f.y, R.fairy)) this.rescueFairy(f);
     }
+    for (i = 0; i < this.crystals.length; i++) {
+      var c = this.crystals[i];
+      if (!c.taken && FR.Collision.playerTouches(p, c.x, c.y, R.crystal)) this.collectCrystal(c);
+    }
+  };
+
+  Game.prototype.collectCrystal = function (c) {
+    c.taken = true;
+    this.collected++;
+    this.emit('crystal', c);
+    if (!this.barriersOpen() && this.barriers.length && this.collected >= this.barrierNeed) this.openBarriers();
+  };
+
+  Game.prototype.barriersOpen = function () {
+    return this.barriers.every(function (b) { return b.open; });
+  };
+
+  /** The magical barriers dissolve once enough crystals have been gathered. */
+  Game.prototype.openBarriers = function () {
+    this.barriers.forEach(function (b) { b.open = true; });
+    this.emit('barrierOpen', this.barriers);
   };
 
   /** Free a caged fairy; she joins the follower chain behind the player. */
@@ -92,7 +138,11 @@
   /* ---- hooks called by the player ---- */
   Game.prototype.onStep = function (player) { this.moves++; this.emit('step', player); };
   Game.prototype.onArrive = function (player) { this.emit('arrive', player); };
-  Game.prototype.onBlocked = function (player) { this.emit('blocked', player); };
+  Game.prototype.onBlocked = function (player, x, y) {
+    var b = this.barrierAt && this.barrierAt(x, y);
+    if (b && !b.open) this.emit('barrierBlocked', { need: this.barrierNeed, have: this.collected });
+    this.emit('blocked', player);
+  };
 
   FR.Game = Game;
 })(window.FR = window.FR || {});
