@@ -266,6 +266,9 @@
   Renderer.prototype.drawEntities = function (world, t) {
     var i, T = this.T;
     if (world.exit) this.drawExit(world.exit, world.exitAnim || 0, t);
+    var sws = world.switches || [], drs = world.doors || [];
+    for (i = 0; i < sws.length; i++) this.drawSwitch(sws[i], t);
+    for (i = 0; i < drs.length; i++) if (drs[i].anim < 0.98) this.drawDoor(drs[i], t);
     var crystals = world.crystals || [];
     for (i = 0; i < crystals.length; i++) {
       if (!crystals[i].taken) this.drawCrystal((crystals[i].x + 0.5) * T, (crystals[i].y + 0.5) * T, t, crystals[i].phase);
@@ -388,6 +391,59 @@
     ctx.beginPath(); ctx.arc(0, -19, 2.4, 0, TAU); ctx.fill();
     ctx.restore();
     this.glow(x, y, 30, '255,212,94', 0.18 * pulse);
+  };
+
+  var KEYCOL = {
+    a: { c: '#ffb3e1', rgb: '255,179,225' }, b: { c: '#7df3ff', rgb: '125,243,255' },
+    c: { c: '#ffd45e', rgb: '255,212,94' }, d: { c: '#c9b6ff', rgb: '201,182,255' }
+  };
+  Renderer.KEYCOL = KEYCOL;
+
+  /** Floor switch: a rune plate with a crystal orb that lights up when active. */
+  Renderer.prototype.drawSwitch = function (sw, t) {
+    var ctx = this.ctx, T = this.T, x = (sw.x + 0.5) * T, y = (sw.y + 0.5) * T, k = KEYCOL[sw.id];
+    var on = sw.on ? 1 : 0;
+    this.glow(x, y, 22 + sw.pulse * 22, k.rgb, 0.18 + 0.4 * on + 0.4 * sw.pulse);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(12,10,42,0.75)';
+    ctx.beginPath(); ctx.arc(0, 2, 15, 0, TAU); ctx.fill();
+    ctx.strokeStyle = k.c; ctx.lineWidth = 2; ctx.globalAlpha = 0.5 + 0.5 * on;
+    ctx.beginPath(); ctx.arc(0, 2, 15, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
+    var lift = on ? 0 : -3 + Math.sin(t * 3 + sw.x) * 1.2;
+    var g = ctx.createRadialGradient(-2, lift - 2, 1, 0, lift, 9);
+    g.addColorStop(0, on ? '#ffffff' : '#e8defa');
+    g.addColorStop(1, on ? k.c : 'rgba(141,107,240,0.9)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, lift, 8.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = on ? '#3a1a00' : 'rgba(12,10,42,0.85)';
+    ctx.font = '700 10px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(sw.id.toUpperCase(), 0, lift + 0.5);
+    ctx.restore();
+  };
+
+  /** Magic door: a glowing portcullis of light bars that fades away when its switch is on. */
+  Renderer.prototype.drawDoor = function (d, t) {
+    var ctx = this.ctx, T = this.T, x = d.x * T, y = d.y * T, k = KEYCOL[d.id], a = 1 - d.anim;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(12,10,42,0.82)';
+    ctx.fillRect(x + 2, y + 2, T - 4, T - 4);
+    var shimmer = 0.6 + 0.4 * Math.sin(t * 4 + d.x);
+    ctx.strokeStyle = k.c; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (var i = 0; i < 4; i++) {
+      var bx = x + 8 + i * ((T - 16) / 3);
+      ctx.globalAlpha = a * (0.55 + 0.45 * shimmer);
+      ctx.beginPath(); ctx.moveTo(bx, y + 4 + d.anim * 18); ctx.lineTo(bx, y + T - 4 - d.anim * 18); ctx.stroke();
+    }
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = k.c; ctx.lineWidth = 2; ctx.strokeRect(x + 3, y + 3, T - 6, T - 6);
+    ctx.fillStyle = k.c;
+    ctx.font = '700 12px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(d.id.toUpperCase(), x + T / 2, y + T / 2 + 1);
+    ctx.restore();
+    this.glow(x + T / 2, y + T / 2, 30, k.rgb, 0.22 * a);
   };
 
   /** Exit portal: a dim sealed ring until all fairies are free, then a swirling golden gateway. */

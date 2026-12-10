@@ -23,6 +23,12 @@
       game = new FR.Game();
       FR.Effects.attach(game, renderer);
       game.on('hint', function (h) { if (hintsOn) FR.UI.hint(h.text); });
+      game.on('energy', refreshEnergy);
+      game.on('load', refreshEnergy);
+      game.on('lose', function (info) {
+        FR.UI.hint(info.reason === 'energy' ? 'Out of magic energy! Restarting the level...' : 'The rescue failed. Restarting...');
+        setTimeout(function () { if (game.state === 'lost') startLevel(levelIndex); }, 2400);
+      });
       game.on('win', function () {
         FR.UI.hint('RESCUE SUCCESSFUL!');
         setTimeout(function () { if (game.state === 'won') FR.UI.show('menu'); }, 2600);
@@ -37,6 +43,14 @@
     FR.Input.setEnabled(true);
     FR.Background.stop();
     if (!running) { running = true; lastTime = performance.now(); requestAnimationFrame(tick); }
+  }
+
+  /** Minimal energy readout (replaced by the full HUD module later). */
+  function refreshEnergy() {
+    var el = FR.$('hudEnergy'), bar = FR.$('hudEnergyBar');
+    if (game.energy == null) { el.textContent = '\u221E'; bar.style.width = '100%'; return; }
+    el.textContent = String(game.energy);
+    bar.style.width = Math.max(0, game.energy / game.energyMax * 100) + '%';
   }
 
   FR.startLevel = startLevel;

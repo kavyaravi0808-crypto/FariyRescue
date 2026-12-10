@@ -30,6 +30,31 @@
         '#E.X..#...*.#',
         '#############'
       ]
+    },
+
+    /* ---------------------------------------------------------------- 2 */
+    {
+      id: 2, name: 'Magical Switches', difficulty: 'easyMedium', theme: 'garden',
+      story: 'The Whispering Garden is sealed by enchanted gates. Rune switches hold the keys.',
+      energy: 40, hearts: 3, par: 32,
+      hints: {
+        start: 'Every step costs magic energy (the bolt bar above). Plan your route - you cannot wander forever!',
+        doorBlocked: 'A magic door blocks the way. Find the switch with the same letter and step on it.',
+        switch: 'Click! The matching door has opened. Stepping on a switch again would close it.',
+        rescue: 'Fairy free! One more gate stands between you and the exit.',
+        allRescued: 'All fairies are free - head for the exit portal!'
+      },
+      grid: [
+        '###############',
+        '#P....#..F..#E#',
+        '#.###.#.###.#B#',
+        '#.#a..A.#b..#.#',
+        '#.#.#.#.#.#.#.#',
+        '#.....#.#.#...#',
+        '#.###.###.###.#',
+        '#*..#.*.#.#..*#',
+        '###############'
+      ]
     }
   ];
 })(window.FR = window.FR || {});

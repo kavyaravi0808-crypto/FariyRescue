@@ -78,3 +78,12 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - `tests/solver.js` (BFS) proves solvability and gives the par move count (52); `tests/levels.test.js` replays the
   solution through the real `Game` and also validates layouts. `tools/solve-level.js` prints the solution.
 - `Play Game` starts Level 1; restart button and R key reload the level.
+
+## 12. Level 2 - Magical Switches
+- Rune switches (`a`-`d`) toggle every magic door with the same letter (`A`-`D`) when stepped on; closed doors are
+  solid, shown as glowing portcullises with the letter on both ends (colour + letter, not colour alone).
+- Limited energy: each step costs one point, `energy` per level, game over when it hits zero (a last-step win still
+  counts). The energy bar in the HUD reads from the game; the level restarts after a short message.
+- Level 2 (Whispering Garden, 15x9): two doors, two switches, 3 optional crystals; par 32, energy 40. The solver now
+  tracks switch states and energy; tests prove both doors and both switches are mandatory.
+- `tests/switches.test.js` covers toggling, door letters, blocked feedback and energy rules.

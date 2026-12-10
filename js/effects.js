@@ -37,6 +37,24 @@
         renderer.shake = 0.5;
       });
 
+      game.on('switch', function (sw) {
+        var pos = centre(sw.x, sw.y), col = FR.Renderer.KEYCOL[sw.id];
+        fx.burst(pos.x, pos.y, col.c, 16, 110, 0.7);
+        fx.ring(pos.x, pos.y, col.c, 40);
+        game.doors.forEach(function (d) {
+          if (d.id !== sw.id) return;
+          var dp = centre(d.x, d.y);
+          fx.burst(dp.x, dp.y, col.c, 20, 100, 0.8);
+          fx.ring(dp.x, dp.y, col.c, 34);
+        });
+        renderer.shake = Math.max(renderer.shake, 0.15);
+      });
+
+      game.on('doorBlocked', function () {
+        var p = game.player.centre();
+        fx.text(p.x, p.y - 26, 'Locked', '#ffc0e3');
+      });
+
       game.on('barrierBlocked', function (info) {
         var p = game.player.centre();
         fx.text(p.x, p.y - 26, info.have + '/' + info.need + ' crystals', '#ffc0e3');

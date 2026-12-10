@@ -48,6 +48,8 @@
     this.stats = null;
     this.hintsShown = {};
     this.setupCollectibles(m, level);
+    this.setupSwitches(m);
+    this.setupResources(level);
     this.hint('start');
   };
 
@@ -75,6 +77,45 @@
     this.barrierNeed = level.barrierNeed != null ? level.barrierNeed : this.crystals.length;
   };
 
+  /** Switches toggle every magic door that shares their letter (switch a -> door A). */
+  Game.prototype.setupSwitches = function (m) {
+    this.switches = m.switches.map(function (p) { return { x: p.x, y: p.y, id: p.id, on: false, pulse: 0 }; });
+    this.doors = m.doors.map(function (p) { return { x: p.x, y: p.y, id: p.id, open: false, anim: 0 }; });
+  };
+
+  Game.prototype.switchAt = function (x, y) {
+    for (var i = 0; i < this.switches.length; i++) if (this.switches[i].x === x && this.switches[i].y === y) return this.switches[i];
+    return null;
+  };
+
+  Game.prototype.doorAt = function (x, y) {
+    for (var i = 0; i < this.doors.length; i++) if (this.doors[i].x === x && this.doors[i].y === y) return this.doors[i];
+    return null;
+  };
+
+  /** Flip a switch and every door linked to it. */
+  Game.prototype.toggleSwitch = function (sw) {
+    sw.on = !sw.on;
+    sw.pulse = 1;
+    for (var i = 0; i < this.doors.length; i++) {
+      if (this.doors[i].id === sw.id) this.doors[i].open = sw.on;
+    }
+    this.emit('switch', sw);
+    this.hint('switch');
+  };
+
+  /** Limited magic energy: every step costs one point. Levels without an `energy` value are unlimited. */
+  Game.prototype.setupResources = function (level) {
+    this.energyMax = level.energy == null ? null : level.energy;
+    this.energy = this.energyMax;
+  };
+
+  Game.prototype.lose = function (reason) {
+    if (this.state !== 'playing') return;
+    this.state = 'lost';
+    this.emit('lose', { reason: reason });
+  };
+
   Game.prototype.barrierAt = function (x, y) {
     for (var i = 0; i < this.barriers.length; i++) {
       var b = this.barriers[i];
@@ -93,6 +134,9 @@
     if (this.isWall(x, y)) return false;
     var b = this.barriers && this.barrierAt(x, y);
     if (b && !b.open) return false;
+    var d = this.doors && this.doorAt(x, y);
+    if (d && !d.open) return false;
+    if (this.energy != null && this.energy <= 0) return false;
     return true;
   };
 
@@ -113,6 +157,11 @@
       var b = this.barriers[j];
       if (b.open && b.anim < 1) b.anim = Math.min(1, b.anim + dt * 2.2);
     }
+    for (j = 0; j < this.doors.length; j++) {
+      var dr = this.doors[j];
+      dr.anim += ((dr.open ? 1 : 0) - dr.anim) * Math.min(1, dt * 9);
+    }
+    for (j = 0; j < this.switches.length; j++) this.switches[j].pulse = Math.max(0, this.switches[j].pulse - dt * 2);
     if (this.exitOpen() && this.exitAnim < 1) this.exitAnim = Math.min(1, this.exitAnim + dt * 1.5);
     this.checkContacts();
   };
@@ -180,10 +229,26 @@
   };
 
   /* ---- hooks called by the player ---- */
-  Game.prototype.onStep = function (player) { this.moves++; this.emit('step', player); };
-  Game.prototype.onArrive = function (player) { this.emit('arrive', player); };
+  Game.prototype.onStep = function (player) {
+    this.moves++;
+    if (this.energy != null) { this.energy--; this.emit('energy', this.energy); }
+    this.emit('step', player);
+  };
+
+  Game.prototype.onArrive = function (player) {
+    var sw = this.switchAt(player.gx, player.gy);
+    if (sw) this.toggleSwitch(sw);
+    this.emit('arrive', player);
+    // out of energy on arrival (reaching the open exit is checked first by contact, so a last-step win still counts)
+    if (this.energy != null && this.energy <= 0 && this.state === 'playing') {
+      var atExit = this.exit && this.exitOpen() && player.gx === this.exit.x && player.gy === this.exit.y;
+      if (atExit) this.win(); else this.lose('energy');
+    }
+  };
   Game.prototype.onBlocked = function (player, x, y) {
     var b = this.barrierAt && this.barrierAt(x, y);
+    var dr = this.doorAt && this.doorAt(x, y);
+    if (dr && !dr.open) { this.emit('doorBlocked', dr); this.hint('doorBlocked'); }
     if (b && !b.open) { this.emit('barrierBlocked', { need: this.barrierNeed, have: this.collected }); this.hint('barrierBlocked'); }
     this.emit('blocked', player);
   };
