@@ -164,3 +164,13 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - Bug found by the tests and fixed: with small par values the old 2-star window was empty.
 - `tests/resources.test.js` covers the snapshot, warnings, re-arming, score arithmetic, stars and that every level's par
   equals the solver's shortest solution and fits its move limit.
+
+## 20. HUD and game progress tracking
+- New `js/hud.js` (`FR.HUD`): live fairy and crystal counters, an energy bar (or moves-left bar on move-limited
+  levels), key count, timed-barrier phase dot, level label and a progress bar (fairies reach 90%, the win 100%).
+  DOM writes are cached so unchanged values cost nothing per frame.
+- Pause and sound buttons are wired and their icons follow the state; the `M` key toggles mute.
+- A `ready` event fires at the end of `loadMaze` so the HUD never shows a stale or infinite budget at level start.
+- Hearts removed from the HUD (the game has no lives; running out of energy or moves is the failure condition).
+- `tests/hud.test.js` uses a fake DOM to check the label, counters, progress, meters, low-energy flag, optional stats
+  and that every element id exists in `index.html`. Checked in a browser at 1280x720 on Level 5.

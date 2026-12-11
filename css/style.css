@@ -377,7 +377,7 @@ kbd {
 .hud__level { display: flex; flex-direction: column; line-height: 1.1; }
 .hud__level small { font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lavender); }
 .hud__level b { font: 900 1.25rem var(--font-display); color: var(--gold); }
-.hud__level span { display: none; font-size: 0.78rem; color: var(--cyan); }
+.hud__level span { display: none; max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.78rem; color: var(--cyan); }
 .hud__stats { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 14px; flex: 1; }
 
 .stat { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; }
@@ -390,8 +390,10 @@ kbd {
 .stat--hearts { gap: 2px; }
 .stat--hearts svg { width: 20px; height: 20px; color: #ff7fb2; filter: drop-shadow(0 0 4px rgba(255, 127, 178, 0.7)); transition: opacity 0.2s, transform 0.2s; }
 .stat--hearts svg.is-lost { opacity: 0.25; transform: scale(0.8); filter: none; }
-#hudKeysWrap { display: none; }
-#hudKeysWrap.is-visible { display: flex; }
+#hudKeysWrap, #hudTimerWrap { display: none; }
+#hudKeysWrap.is-visible, #hudTimerWrap.is-visible { display: flex; }
+.timer-dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd1f0, #ff5aaa 60%, #8d1f6a); box-shadow: 0 0 10px rgba(255, 90, 170, 0.8); animation: pulse 1.6s infinite; }
+.stat--energy.is-low { filter: drop-shadow(0 0 6px rgba(255, 106, 138, 0.7)); }
 
 .icon-btn {
   display: grid;
@@ -501,6 +503,10 @@ kbd {
 
 @media (pointer: coarse), (max-width: 760px) {
   .dpad { display: block; }
+}
+
+@media (min-width: 1000px) {
+  .hud__level span { display: block; }
 }
 
 @media (max-width: 900px) {

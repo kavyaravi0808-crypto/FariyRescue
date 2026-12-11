@@ -23,9 +23,8 @@
       game = new FR.Game();
       FR.Effects.attach(game, renderer);
       game.on('hint', function (h) { if (hintsOn) FR.UI.hint(h.text); });
-      game.on('energy', refreshEnergy);
-      game.on('step', refreshEnergy);
-      game.on('ready', refreshEnergy);
+      game.on('pause', function () { FR.HUD.setPaused(true); });
+      game.on('resume', function () { FR.HUD.setPaused(false); });
       game.on('lose', function (info) {
         FR.UI.hint(info.reason === 'energy' ? 'Out of magic energy! Restarting the level...' : info.reason === 'moves' ? 'Out of moves! Restarting the level...' : 'The rescue failed. Restarting...');
         setTimeout(function () { if (game.state === 'lost') startLevel(levelIndex); }, 2400);
@@ -38,25 +37,13 @@
     FR.UI.hint(null);
     game.loadMaze(level);
     renderer.setWorld(game);
-    FR.$('hudLevel').textContent = String(level.id);
-    FR.$('hudLevelName').textContent = level.name;
+    FR.HUD.attach(game);
+    FR.HUD.levelStart(level);
+    FR.HUD.setPaused(false);
     FR.Input.clear();
     FR.Input.setEnabled(true);
     FR.Background.stop();
     if (!running) { running = true; lastTime = performance.now(); requestAnimationFrame(tick); }
-  }
-
-  /** Minimal energy readout (replaced by the full HUD module later). */
-  function refreshEnergy() {
-    var el = FR.$('hudEnergy'), bar = FR.$('hudEnergyBar');
-    if (game.energy == null && game.moveLimit != null) {
-      el.textContent = String(game.movesLeft());
-      bar.style.width = Math.max(0, game.movesLeft() / game.moveLimit * 100) + '%';
-      return;
-    }
-    if (game.energy == null) { el.textContent = '\u221E'; bar.style.width = '100%'; return; }
-    el.textContent = String(game.energy);
-    bar.style.width = Math.max(0, game.energy / game.energyMax * 100) + '%';
   }
 
   FR.startLevel = startLevel;
@@ -66,6 +53,7 @@
     var dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
     lastTime = now;
     game.update(dt, FR.Input.held());
+    FR.HUD.refresh();
     renderer.update(dt);
     renderer.render();
     requestAnimationFrame(tick);
@@ -81,11 +69,13 @@
       move: function (dir) { if (game) game.queueMove(dir); },
       pause: function () { if (game) game.togglePause(); },
       restart: function () { if (game && FR.UI.current() === 'game') startLevel(levelIndex); },
-      mute: function () { /* sound arrives with the audio system */ }
+      mute: function () { FR.HUD.setMuted(!FR.HUD.isMuted()); }
     });
 
     FR.UI.bind('btnPlay', function () { startLevel(0); });
     FR.UI.bind('btnRestart', function () { startLevel(levelIndex); });
+    FR.UI.bind('btnPause', function () { if (game) game.togglePause(); });
+    FR.UI.bind('btnSound', function () { FR.HUD.setMuted(!FR.HUD.isMuted()); });
 
     window.addEventListener('resize', function () { if (renderer && running) renderer.resize(); });
     if (window.ResizeObserver) {

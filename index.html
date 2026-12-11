@@ -132,12 +132,12 @@
         <div class="hud__stats">
           <div class="stat" title="Fairies rescued"><svg class="ico"><use href="#i-fairy"/></svg><b id="hudFairies">0/1</b></div>
           <div class="stat" title="Crystals collected"><svg class="ico"><use href="#i-crystal"/></svg><b id="hudCrystals">0/0</b></div>
-          <div class="stat stat--energy" title="Magic energy (one per step)">
+          <div class="stat stat--energy" id="hudEnergyWrap" title="Magic energy">
             <svg class="ico"><use href="#i-bolt"/></svg>
             <div class="bar"><div id="hudEnergyBar"></div></div><b id="hudEnergy">&infin;</b>
           </div>
-          <div class="stat stat--hearts" id="hudHearts" title="Hearts"></div>
-          <div class="stat" id="hudKeysWrap" title="Keys"><svg class="ico"><use href="#i-key"/></svg><b id="hudKeys">0</b></div>
+          <div class="stat" id="hudKeysWrap" title="Keys held"><svg class="ico"><use href="#i-key"/></svg><b id="hudKeys">0</b></div>
+          <div class="stat stat--timer" id="hudTimerWrap" title="Steps until the violet barriers change"><i class="timer-dot"></i><b id="hudTimer">3</b></div>
         </div>
         <div class="hud__group">
           <button class="icon-btn" id="btnRestart" type="button" aria-label="Restart level"><svg><use href="#i-restart"/></svg></button>
@@ -172,6 +172,7 @@
   <script src="js/fairy.js"></script>
   <script src="js/game.js"></script>
   <script src="js/switches.js"></script>
+  <script src="js/hud.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
