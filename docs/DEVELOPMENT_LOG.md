@@ -216,3 +216,22 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - `tests/audio.test.js` uses a recording mock of the Web Audio API: all sounds play, settings and mute are honoured,
   throttling, event mapping (finale on Level 7), music start/stop/resume, and settings validation.
 - Browser check: audio context running, music starts, mute stops it and unmute resumes it, no console errors.
+
+## 24. localStorage and gameplay fixes
+- `js/storage.js` (`FR.Storage`): one versioned save (`fairyRescue.save`) holding progress (best stars, score, moves,
+  perfect flag, achievements), settings (SFX, music, hints, volume) and the mute state. It loads on boot, autosaves on
+  every level completion, settings change, reset and mute toggle, and ignores corrupt, foreign or outdated saves.
+  Missing, blocked (private mode) or full storage never throws; the game just runs without saving.
+- The Settings "Reset progress" button now works and needs a second click to confirm (it keeps the settings).
+- Fixes and hardening:
+  - The game auto-pauses when the tab or app goes to the background, so the timer and speed bonus are not wasted.
+  - Mute state is remembered and the mute key/button also updates the music.
+  - Removed leftover hearts styling after the HUD rewrite.
+- `tests/storage.test.js` (7): round trip, fresh browser, corrupt / wrong-version / junk saves, blocked and full storage,
+  autosave triggers, clear, and unlocking of all seven levels persisting across a reload.
+- `tests/fuzz.test.js` (8): a seeded fuzz run of 6000 random moves, pauses and restarts on every level checks that the
+  player stays inside the board and never in a wall, followers and crystals never exceed their totals, energy never
+  exceeds its maximum, keys never go negative, and that input is ignored once a level has ended. It found no game
+  bugs; two early failures were mistakes in the test itself.
+- Browser check: first-time state (only Level 1 open), win, reload (Level 2 unlocked, badge earned, settings and mute
+  restored), reset with confirmation, auto-pause via a hidden tab, no console errors.

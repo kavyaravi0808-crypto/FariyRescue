@@ -627,3 +627,5 @@ kbd {
 .intro b { font: 900 1.6rem/1.15 var(--font-display); color: var(--gold); text-shadow: 0 0 16px rgba(255, 212, 94, 0.6); }
 .intro span { color: var(--lavender); font-size: 0.88rem; }
 .stat b.bump { animation: counterPop 0.45s cubic-bezier(.2, 1.6, .4, 1); color: var(--gold); }
+
+.btn.is-armed { border-color: #ff8fa8; color: #ffd0da; box-shadow: 0 0 18px rgba(255, 106, 138, 0.55); }

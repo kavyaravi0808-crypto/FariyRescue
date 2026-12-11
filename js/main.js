@@ -90,6 +90,31 @@
     }
   }
 
+  function toggleMute() {
+    FR.HUD.setMuted(!FR.HUD.isMuted());
+    FR.Audio.refresh();
+    FR.Storage.write();
+  }
+
+  /** "Reset progress" asks for a second click so it cannot be triggered by accident. */
+  function wireReset() {
+    var btn = FR.$('btnReset'), timer = 0;
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      if (!btn.classList.contains('is-armed')) {
+        btn.classList.add('is-armed');
+        btn.textContent = 'Click again to confirm';
+        timer = setTimeout(disarm, 4000);
+        return;
+      }
+      FR.Progress.reset();
+      disarm();
+      btn.textContent = 'Progress erased';
+      setTimeout(function () { if (!btn.classList.contains('is-armed')) btn.textContent = 'Reset progress'; }, 1800);
+    });
+    function disarm() { clearTimeout(timer); btn.classList.remove('is-armed'); btn.textContent = 'Reset progress'; }
+  }
+
   function openLevels() {
     FR.Screens.renderLevels(startLevel);
     FR.UI.show('levels');
@@ -110,13 +135,16 @@
     document.body.classList.add('fr-ready');
     FR.Background.init();
     FR.UI.wireNavigation();
+    FR.Storage.load();            // saved progress, settings and mute state
+    FR.Storage.autosave();
+    FR.HUD.setMuted(!!FR.muted);
     document.body.setAttribute('data-screen', 'menu');
 
     FR.Input.init(FR.$('gameCanvas'), {
       move: function (dir) { if (game) game.queueMove(dir); },
       pause: function () { if (game) game.togglePause(); },
       restart: function () { if (game && FR.UI.current() === 'game') startLevel(levelIndex); },
-      mute: function () { FR.HUD.setMuted(!FR.HUD.isMuted()); FR.Audio.refresh(); }
+      mute: toggleMute
     });
 
     wireSettings();
@@ -139,7 +167,12 @@
     FR.Screens.renderLegend();
     FR.UI.bind('btnRestart', function () { startLevel(levelIndex); });
     FR.UI.bind('btnPause', function () { if (game) game.togglePause(); });
-    FR.UI.bind('btnSound', function () { FR.HUD.setMuted(!FR.HUD.isMuted()); FR.Audio.refresh(); });
+    FR.UI.bind('btnSound', toggleMute);
+    wireReset();
+    // pause automatically when the tab or app goes to the background
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && game && FR.UI.current() === 'game' && game.state === 'playing') game.pause();
+    });
 
     window.addEventListener('resize', function () { if (renderer && running) renderer.resize(); });
     if (window.ResizeObserver) {
