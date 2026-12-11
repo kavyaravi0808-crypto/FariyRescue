@@ -1,5 +1,5 @@
 var h = require('./harness');
-var FR = h.load(['config.js', 'maze.js', 'levels.js', 'collision.js', 'player.js', 'fairy.js', 'game.js']);
+var FR = h.load(['config.js', 'maze.js', 'levels.js', 'collision.js', 'player.js', 'fairy.js', 'game.js', 'switches.js']);
 
 function walk(g, dirs) {
   dirs.forEach(function (d) {

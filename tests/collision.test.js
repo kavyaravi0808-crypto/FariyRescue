@@ -1,5 +1,5 @@
 var h = require('./harness');
-var FR = h.load(['config.js', 'maze.js', 'collision.js', 'player.js', 'fairy.js', 'game.js']);
+var FR = h.load(['config.js', 'maze.js', 'collision.js', 'player.js', 'fairy.js', 'game.js', 'switches.js']);
 
 h.test('circle overlap detects touching and separated sprites', function () {
   h.assert(FR.Collision.circles(0, 0, 0.3, 0.5, 0, 0.3), 'overlapping');

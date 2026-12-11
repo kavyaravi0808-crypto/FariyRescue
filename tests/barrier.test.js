@@ -1,5 +1,5 @@
 var h = require('./harness');
-var FR = h.load(['config.js', 'maze.js', 'collision.js', 'player.js', 'fairy.js', 'game.js']);
+var FR = h.load(['config.js', 'maze.js', 'collision.js', 'player.js', 'fairy.js', 'game.js', 'switches.js']);
 
 function run(g, dir, seconds) {
   for (var t = 0; t < seconds; t += 0.016) g.update(0.016, dir);

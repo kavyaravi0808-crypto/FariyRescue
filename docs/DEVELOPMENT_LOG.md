@@ -143,3 +143,12 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - Multi-stage structure: the west wing (key, gate and secret), the central halls (barrier, switch, glass bridges) and
   the east wing (portals, timers, guardian) must be tackled in order; the exit portal opens only after all four fairies.
 - The special victory animation and the MASTER FAIRY RESCUER achievement are wired up in the screens and storage steps.
+
+## 18. Switches, doors and teleportation (module + visuals)
+- The switch/door, key/lock, portal and timed-barrier rules were extracted from `game.js` into `js/switches.js`, which
+  installs them on `FR.Game` (the structure suggested in the brief; `game.js` keeps state, movement and win/lose rules).
+- New feedback: beams flash from a toggled switch to each of its doors, and faint dotted arcs show which portals are
+  linked (a pair, or a ring for groups of three).
+- `Game.portalLinks()` exposes the teleport network; beams are cleared on restart.
+- `tests/mechanics.test.js` checks the module API, beams, that every switch has a door (and vice versa), that no portal
+  group has a single member, and that no patrol path crosses a portal, door, gate or other special tile in any level.

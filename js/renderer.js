@@ -285,6 +285,8 @@
     var sws = world.switches || [], drs = world.doors || [];
     for (i = 0; i < sws.length; i++) this.drawSwitch(sws[i], t);
     for (i = 0; i < drs.length; i++) if (drs[i].anim < 0.98) this.drawDoor(drs[i], t);
+    this.drawPortalLinks(world, t);
+    this.drawBeams(world, t);
     var shd = world.shadows || [];
     for (i = 0; i < shd.length; i++) this.drawShadow(shd[i], t);
     var vn = world.vanish || [], tmd = world.timed || [], pts = world.portals || [];
@@ -564,6 +566,46 @@
         }
       }
     }
+    ctx.restore();
+  };
+
+  /** Faint dotted arcs between linked portals so players can read the teleport network at a glance. */
+  Renderer.prototype.drawPortalLinks = function (world, t) {
+    if (!world.portalLinks || !world.portals || !world.portals.length) return;
+    var ctx = this.ctx, T = this.T, links = world.portalLinks();
+    ctx.save();
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([2, 7]);
+    ctx.lineDashOffset = -t * 10;
+    links.forEach(function (l) {
+      var size = world.portals.filter(function (q) { return q.group === l.group; }).length;
+      if (size === 2 && (l.a.x > l.b.x || (l.a.x === l.b.x && l.a.y > l.b.y))) return;
+      var k = PORTALCOL[l.group];
+      var ax = (l.a.x + 0.5) * T, ay = (l.a.y + 0.5) * T, bx = (l.b.x + 0.5) * T, by = (l.b.y + 0.5) * T;
+      ctx.strokeStyle = 'rgba(' + k.rgb + ',0.28)';
+      ctx.beginPath(); ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo((ax + bx) / 2, Math.min(ay, by) - Math.abs(ax - bx) * 0.12 - 12, bx, by);
+      ctx.stroke();
+    });
+    ctx.restore();
+  };
+
+  /** Beams that flash from a switch to every door it controls. */
+  Renderer.prototype.drawBeams = function (world, t) {
+    var beams = world.beams;
+    if (!beams || !beams.length) return;
+    var ctx = this.ctx, T = this.T;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    beams.forEach(function (b) {
+      var k = KEYCOL[b.id];
+      var ax = (b.x1 + 0.5) * T, ay = (b.y1 + 0.5) * T, bx = (b.x2 + 0.5) * T, by = (b.y2 + 0.5) * T;
+      var reach = Math.min(1, (1 - b.life) * 2.6 + 0.15);
+      ctx.strokeStyle = 'rgba(' + k.rgb + ',' + (0.75 * b.life).toFixed(2) + ')';
+      ctx.lineWidth = 3 * b.life + 1;
+      ctx.setLineDash([6, 6]); ctx.lineDashOffset = -t * 60;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + (bx - ax) * reach, ay + (by - ay) * reach); ctx.stroke();
+    });
     ctx.restore();
   };
 
