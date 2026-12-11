@@ -43,3 +43,15 @@
   0% { transform: scale(0.3) rotate(-30deg); opacity: 0; }
   100% { transform: scale(1) rotate(0); opacity: 1; }
 }
+
+@keyframes introCard {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.9); }
+  12% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -62%) scale(1.02); }
+}
+@keyframes counterPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.55); text-shadow: 0 0 12px rgba(255, 212, 94, 0.9); }
+  100% { transform: scale(1); }
+}

@@ -7,11 +7,20 @@
   var game = null;
   var muted = false;
 
+  var BUMP = { hudFairies: 1, hudCrystals: 1, hudKeys: 1 };
+
   function setText(id, value) {
     if (cache[id] === value) return;
+    var had = cache[id] !== undefined;
     cache[id] = value;
     var el = FR.$(id);
-    if (el) el.textContent = value;
+    if (!el) return;
+    el.textContent = value;
+    if (had && BUMP[id] && el.classList) {   // little pop when a counter changes
+      el.classList.toggle('bump', false);
+      void el.offsetWidth;
+      el.classList.toggle('bump', true);
+    }
   }
 
   function setStyle(id, prop, value) {

@@ -387,9 +387,6 @@ kbd {
 .stat--energy .bar div { height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold-deep), var(--gold), #fff2b8); transition: width 0.25s ease; }
 .stat--energy.is-low .bar div { background: linear-gradient(90deg, #ff6a8a, #ffb0c4); }
 .stat--energy.is-low b { color: #ff9ab0; animation: pulse 0.7s infinite; }
-.stat--hearts { gap: 2px; }
-.stat--hearts svg { width: 20px; height: 20px; color: #ff7fb2; filter: drop-shadow(0 0 4px rgba(255, 127, 178, 0.7)); transition: opacity 0.2s, transform 0.2s; }
-.stat--hearts svg.is-lost { opacity: 0.25; transform: scale(0.8); filter: none; }
 #hudKeysWrap, #hudTimerWrap { display: none; }
 #hudKeysWrap.is-visible, #hudTimerWrap.is-visible { display: flex; }
 .timer-dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd1f0, #ff5aaa 60%, #8d1f6a); box-shadow: 0 0 10px rgba(255, 90, 170, 0.8); animation: pulse 1.6s infinite; }
@@ -604,3 +601,29 @@ kbd {
   .win-stats__score dd { font-size: 1.5rem; }
   .panel--modal { padding: 16px 14px; }
 }
+
+/* ---------- Level intro card and HUD counter pop ---------- */
+
+.intro {
+  position: absolute;
+  left: 50%; top: 38%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: min(480px, 90%);
+  padding: 16px 22px;
+  border-radius: 20px;
+  border: 1.5px solid rgba(255, 212, 94, 0.55);
+  background: linear-gradient(180deg, rgba(60, 30, 130, 0.88), rgba(14, 8, 44, 0.92));
+  box-shadow: 0 0 40px rgba(141, 107, 240, 0.5);
+  text-align: center;
+  pointer-events: none;
+}
+.intro.is-playing { display: flex; animation: introCard 3.4s ease both; }
+.intro small { letter-spacing: 0.2em; text-transform: uppercase; color: var(--cyan); font-size: 0.72rem; }
+.intro b { font: 900 1.6rem/1.15 var(--font-display); color: var(--gold); text-shadow: 0 0 16px rgba(255, 212, 94, 0.6); }
+.intro span { color: var(--lavender); font-size: 0.88rem; }
+.stat b.bump { animation: counterPop 0.45s cubic-bezier(.2, 1.6, .4, 1); color: var(--gold); }

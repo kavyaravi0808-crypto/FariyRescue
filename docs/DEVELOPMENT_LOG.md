@@ -202,3 +202,17 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
   "par 52 )", and fireworks hidden behind the panel (now drawn above it).
 - `tests/overlays.test.js` (7 tests, fake DOM). Browser flow verified: pause/resume, win -> Next Level, energy game over
   -> Restart, pause -> Main Menu, Level 7 finale with the achievement, and a 390 px phone layout; no console errors.
+
+## 23. Sound effects and fantasy animations
+- `js/audio.js`: every sound is synthesised with the Web Audio API, so the game needs no audio files. 21 effects
+  (steps, bumps, crystal chime, rescue arpeggio, switch, key, unlock, barrier shimmer, portal whoosh, secret sparkle,
+  vanish, shadow drone, timer tick, low-resource warning, pause/resume, win, Level 7 finale, game over, UI click).
+  Footsteps and bumps are throttled. A slow pentatonic ambient track with a soft pad plays in a different key for each
+  realm, and stops on win/lose or when leaving the game.
+- `FR.Settings` (SFX, music, hints, volume) is wired to the Settings screen and the mute button/`M` key. The audio
+  context is only created on the first click, as browsers require. If Web Audio is missing everything is a silent no-op.
+- Animations: a title card for every level (number, name, story) that fades in and out without blocking input, and a pop
+  on the HUD fairy/crystal/key counters when they change (alongside the existing particles, shake and flashes).
+- `tests/audio.test.js` uses a recording mock of the Web Audio API: all sounds play, settings and mute are honoured,
+  throttling, event mapping (finale on Level 7), music start/stop/resume, and settings validation.
+- Browser check: audio context running, music starts, mute stops it and unmute resumes it, no console errors.

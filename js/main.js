@@ -11,7 +11,6 @@
   var lastTime = 0;
 
   var levelIndex = 0;
-  var hintsOn = true;
   var endToken = 0;   // invalidates delayed win/lose overlays after a restart or exit
 
   /** Start (or restart) level `index` (0-based). */
@@ -23,14 +22,17 @@
     if (!game) {
       game = new FR.Game();
       FR.Effects.attach(game, renderer);
-      game.on('hint', function (h) { if (hintsOn) FR.UI.hint(h.text); });
+      FR.Audio.attach(game);
+      game.on('hint', function (h) { if (FR.Settings.hints) FR.UI.hint(h.text); });
       game.on('pause', function () { FR.HUD.setPaused(true); FR.Overlays.showPause(); });
       game.on('resume', function () { FR.HUD.setPaused(false); FR.Overlays.hide(); });
       game.on('lose', function (info) {
+        FR.Audio.stopMusic();
         var token = ++endToken;
         setTimeout(function () { if (token === endToken && game.state === 'lost') FR.Overlays.showLose(info.reason); }, 900);
       });
       game.on('win', function (info) {
+        FR.Audio.stopMusic();
         var r = FR.Progress.complete(levelIndex, info), token = ++endToken, idx = levelIndex;
         setTimeout(function () {
           if (token !== endToken || game.state !== 'won') return;
@@ -41,6 +43,9 @@
     endToken++;
     FR.Overlays.hide();
     FR.UI.hint(null);
+    FR.Audio.unlock();
+    FR.Audio.music(levelIndex);
+    showIntro(level);
     game.loadMaze(level);
     renderer.setWorld(game);
     FR.HUD.attach(game);
@@ -53,6 +58,37 @@
   }
 
   FR.startLevel = startLevel;
+
+  /** Title card that fades in over the board at the start of every level. */
+  function showIntro(level) {
+    var el = FR.$('levelIntro');
+    if (!el) return;
+    FR.$('introNum').textContent = 'Level ' + level.id;
+    FR.$('introName').textContent = level.name;
+    FR.$('introStory').textContent = level.story || '';
+    el.classList.remove('is-playing');
+    void el.offsetWidth;
+    el.classList.add('is-playing');
+  }
+
+  function wireSettings() {
+    var S = FR.Settings;
+    [['setSfx', 'sfx'], ['setMusic', 'music'], ['setHints', 'hints']].forEach(function (p) {
+      var box = FR.$(p[0]);
+      if (!box) return;
+      box.checked = S[p[1]];
+      box.addEventListener('change', function () {
+        S[p[1]] = box.checked; S.changed();
+        if (p[1] === 'sfx' && box.checked) { FR.Audio.unlock(); FR.Audio.play('click'); }
+      });
+    });
+    var vol = FR.$('setVolume');
+    if (vol) {
+      vol.value = Math.round(S.volume * 100);
+      vol.addEventListener('input', function () { S.volume = vol.value / 100; S.changed(); });
+      vol.addEventListener('change', function () { FR.Audio.unlock(); FR.Audio.play('click'); });
+    }
+  }
 
   function openLevels() {
     FR.Screens.renderLevels(startLevel);
@@ -80,9 +116,15 @@
       move: function (dir) { if (game) game.queueMove(dir); },
       pause: function () { if (game) game.togglePause(); },
       restart: function () { if (game && FR.UI.current() === 'game') startLevel(levelIndex); },
-      mute: function () { FR.HUD.setMuted(!FR.HUD.isMuted()); }
+      mute: function () { FR.HUD.setMuted(!FR.HUD.isMuted()); FR.Audio.refresh(); }
     });
 
+    wireSettings();
+    // a soft click on every button (also unlocks audio on the first tap, as browsers require)
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.btn, .icon-btn, .level-card') : null;
+      if (t) { FR.Audio.unlock(); FR.Audio.play('click'); }
+    });
     FR.UI.bind('btnPlay', function () { startLevel(FR.Progress.current()); });
     FR.UI.bind('btnLevels', openLevels);
     FR.Overlays.wire({
@@ -97,7 +139,7 @@
     FR.Screens.renderLegend();
     FR.UI.bind('btnRestart', function () { startLevel(levelIndex); });
     FR.UI.bind('btnPause', function () { if (game) game.togglePause(); });
-    FR.UI.bind('btnSound', function () { FR.HUD.setMuted(!FR.HUD.isMuted()); });
+    FR.UI.bind('btnSound', function () { FR.HUD.setMuted(!FR.HUD.isMuted()); FR.Audio.refresh(); });
 
     window.addEventListener('resize', function () { if (renderer && running) renderer.resize(); });
     if (window.ResizeObserver) {
@@ -105,7 +147,7 @@
     }
 
     FR.UI.onChange(function (name) {
-      if (name !== 'game') { FR.Overlays.hide(); running = false; FR.Input.setEnabled(false); FR.Background.start(); }
+      if (name !== 'game') { FR.Audio.stopMusic(); FR.Overlays.hide(); running = false; FR.Input.setEnabled(false); FR.Background.start(); }
     });
   }
 
