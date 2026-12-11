@@ -5,15 +5,12 @@
   FR.C = {
     TILE: 48,              // logical tile size in pixels (the canvas is scaled to fit the screen)
     STEP_TIME: 0.13,       // seconds to glide between two tiles
-    MAX_HEARTS: 3,
-    INVULN_TIME: 1.6,      // seconds of protection after being hurt
-    CRYSTAL_ENERGY: 3,     // default energy restored by a crystal
     HINT_TIME: 6           // seconds a hint stays on screen
   };
 
   /** Hints every level can fall back on when it does not define its own for a trigger. */
   FR.DefaultHints = {
-    lowEnergy: 'Magic energy is running low! Grab a crystal to refill it, or take the shortest way.',
+    lowEnergy: 'Magic energy is running low! Take the shortest way to the exit.',
     lowMoves: 'Only a few moves left - head straight for what you still need.'
   };
 

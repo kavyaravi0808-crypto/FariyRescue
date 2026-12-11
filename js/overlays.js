@@ -4,7 +4,7 @@
   'use strict';
 
   var LOSE_TEXT = {
-    energy: ['Out of Magic Energy', 'Your fairy light has run dry. Crystals recharge it - plan a route that collects them, and avoid lingering in shadows.'],
+    energy: ['Out of Magic Energy', 'Your fairy light has run dry. Plan a shorter route, and in the Shadow Kingdom collect crystals to recharge and avoid lingering in shadows.'],
     moves: ['Out of Moves', 'The enchantment only allows a set number of steps. Try a shorter route or use the portals.'],
     default: ['The Rescue Failed', 'The magic faded before the fairies were free. Take a breath and try again.']
   };

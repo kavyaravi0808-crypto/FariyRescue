@@ -529,19 +529,39 @@ kbd {
   .hud__stats { order: 3; flex-basis: 100%; }
 }
 
-/* Phones in landscape: put the d-pad beside the board, shrink the chrome */
+/* Phones in landscape: board on the left filling the height, d-pad on the right, compact chrome */
 @media (max-height: 520px) and (orientation: landscape) {
-  .screen--game { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; }
-  .hud { padding: 4px 8px; }
-  .progress { height: 9px; }
-  .stage { flex-basis: 60%; }
-  .dpad { width: 140px; height: 140px; align-self: center; }
+  .screen--game.is-active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 5px 8px;
+    align-items: stretch;
+    justify-items: stretch;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .screen--game .hud { grid-column: 1 / -1; width: 100%; padding: 4px 8px; }
+  .screen--game .progress { grid-column: 1 / -1; height: 9px; }
+  .screen--game .stage { grid-column: 1; grid-row: 3; }
+  .screen--game .dpad { grid-column: 2; grid-row: 3; width: 140px; height: 140px; align-self: center; justify-self: center; margin: 0; }
   .dpad__btn { width: 46px; height: 46px; }
   .dpad__btn--up, .dpad__btn--down { left: 47px; }
   .dpad__btn--left, .dpad__btn--right { top: 47px; }
+  .hint { bottom: 6px; font-size: 0.78rem; padding: 6px 12px; max-width: 80%; }
+  .intro { top: 45%; padding: 10px 16px; }
+  .intro b { font-size: 1.15rem; }
+  .intro span { display: none; }
   .panel--scroll { max-height: 100%; }
   .menu-card { gap: 6px; }
   .mascot { width: 56px; height: 56px; }
+}
+
+/* Small screens: tuck the hint card away more, and let a tap dismiss it */
+.hint.is-visible { pointer-events: auto; cursor: pointer; }
+@media (max-width: 560px) {
+  .hint { font-size: 0.8rem; padding: 7px 12px; bottom: 6px; line-height: 1.3; }
+  .intro span { font-size: 0.78rem; }
 }
 
 /* ---------- Pause / victory / game-over overlays ---------- */

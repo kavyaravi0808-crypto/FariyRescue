@@ -11,7 +11,7 @@
     {
       id: 1, name: 'Fairy Rescue Basics', difficulty: 'easy', theme: 'glade',
       story: 'A little fairy is trapped in a golden cage deep in the Moonlit Glade. Be her guide.',
-      energy: null, hearts: 3, par: 52,
+      energy: null, par: 52,
       hints: {
         start: 'Use the arrow keys or WASD to glide through the glade. Touch the caged fairy to set her free!',
         rescue: 'Rescued! Now find the glowing exit - but first, collect crystals to break the barrier.',
@@ -36,7 +36,7 @@
     {
       id: 2, name: 'Magical Switches', difficulty: 'easyMedium', theme: 'garden',
       story: 'The Whispering Garden is sealed by enchanted gates. Rune switches hold the keys.',
-      energy: 40, hearts: 3, par: 32,
+      energy: 40, par: 32,
       hints: {
         start: 'Every step costs magic energy (the bolt bar above). Plan your route - you cannot wander forever!',
         doorBlocked: 'A magic door blocks the way. Find the switch with the same letter and step on it.',
@@ -61,7 +61,7 @@
     {
       id: 3, name: 'Enchanted Forest Maze', difficulty: 'medium', theme: 'forest',
       story: 'Three fairies are scattered through the Enchanted Forest. Thorn guardians patrol the way home.',
-      energy: 145, hearts: 3, par: 118,
+      energy: 145, par: 118,
       movers: [{ path: [[13, 1], [13, 2], [13, 3]], start: 1, dir: 1 }],
       hints: {
         start: 'Three fairies are lost in the forest. Free them all - the exit is the portal in the far north-east.',
@@ -92,7 +92,7 @@
     {
       id: 4, name: 'Crystal Cave Challenge', difficulty: 'medium', theme: 'cave',
       story: 'Deep in the Crystal Cave the passages bend through teleport portals and crumbling glass bridges.',
-      energy: null, moveLimit: 73, hearts: 3, par: 65,
+      energy: null, moveLimit: 73, par: 65,
       timed: { period: 3, open: false },
       links: { a: ['timers'] },
       hints: {
@@ -123,7 +123,7 @@
     {
       id: 5, name: 'Shadow Kingdom', difficulty: 'mediumHard', theme: 'shadow',
       story: 'Darkness has swallowed the kingdom. Four fairies hide among the shadows, guarded by restless shades.',
-      energy: 105, hearts: 3, par: 102, shadowCost: 3, crystalEnergy: 4,
+      energy: 105, par: 102, shadowCost: 3, crystalEnergy: 4,
       movers: [
         { path: [[14, 9], [15, 9], [16, 9]], start: 0, dir: -1, kind: 'shade' },
         { path: [[3, 7], [4, 7], [5, 7]], start: 0, dir: -1, kind: 'shade' }
@@ -157,7 +157,7 @@
     {
       id: 6, name: 'Ancient Fairy Temple', difficulty: 'hard', theme: 'temple',
       story: 'Beneath the ruins, an ancient temple hides three fairies behind gates, timers and a ring of portals.',
-      energy: null, moveLimit: 112, hearts: 3, par: 100,
+      energy: null, moveLimit: 112, par: 100,
       timed: { period: 3, open: false },
       links: { a: ['timers'] },
       hints: {
@@ -190,7 +190,7 @@
     {
       id: 7, name: 'Ultimate Fairy Rescue', difficulty: 'final', theme: 'castle',
       story: 'The Castle of Light holds the last four fairies. Every magic you have learned guards its halls.',
-      energy: null, moveLimit: 85, hearts: 3, par: 77, barrierNeed: 3,
+      energy: null, moveLimit: 85, par: 77, barrierNeed: 3,
       movers: [{ path: [[6, 1], [7, 1], [8, 1]], start: 1, dir: 1, kind: 'thorn' }],
       timed: { period: 3, open: false },
       links: { a: ['timers'] },

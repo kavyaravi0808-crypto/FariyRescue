@@ -73,7 +73,7 @@
       c.strokeStyle = '#7df3ff'; c.lineWidth = 3; c.beginPath(); c.arc(w / 2, w / 2, 10, 0, 7); c.stroke();
       c.strokeStyle = '#c9b6ff'; c.lineWidth = 2; c.beginPath(); c.arc(w / 2, w / 2, 5, 0, 7); c.stroke();
     }],
-    ['Crystal', 'Collect for points and a refill of magic energy.', function (c, w) {
+    ['Crystal', 'Collect for points. Some are also needed to open barriers; in the Shadow Kingdom they refill energy.', function (c, w) {
       c.fillStyle = '#7df3ff'; c.beginPath(); c.moveTo(w / 2, 6); c.lineTo(w - 10, w / 2); c.lineTo(w / 2, w - 6); c.lineTo(10, w / 2); c.closePath(); c.fill();
     }],
     ['Magic barrier', 'Glowing wall that dissolves when you hold enough crystals.', function (c, w) {

@@ -235,3 +235,20 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
   bugs; two early failures were mistakes in the test itself.
 - Browser check: first-time state (only Level 1 open), win, reload (Level 2 unlocked, badge earned, settings and mute
   restored), reset with confirmation, auto-pause via a hidden tab, no console errors.
+
+## 25. Final testing, documentation and UI improvements
+- Full end-to-end run in a real browser through the UI only: menu buttons, Play, all seven levels solved by keyboard,
+  Next Level between realms, the Level 7 finale and MASTER FAIRY RESCUER, every HUD button and keyboard shortcut,
+  pause/resume, restart, mute, reload persistence and reset. Zero console errors or page errors.
+- Responsive checks at 1440x900, 820x1180, 390x780 and 780x360 with no page overflow.
+- UI fixes from those checks:
+  - Phone landscape: the board was squashed to about 207x120 px. The game screen is now a grid (board left, d-pad right,
+    compact HUD), giving about 464x269 px at 780x360.
+  - Hint cards are smaller on phones and a tap dismisses them; level intro cards drop the story line in landscape.
+- Documentation accuracy pass: crystals only refill energy in the Shadow Kingdom (`crystalEnergy`), but the help text,
+  game-over message, default low-energy hint and docs claimed it everywhere. All reworded to match the real rules.
+  Removed leftovers of the old hearts system (`hearts` fields in the level data, unused `MAX_HEARTS`, `INVULN_TIME`
+  and `CRYSTAL_ENERGY` constants).
+- README with install, run, controls, mechanics, realms, scoring, structure and test instructions.
+- GAME_DESIGN.md completed (pillars, exact rules, realm table with real stats, validation method, scoring, screens).
+- Test suite at the end: 16 test files, 143 checks, all passing.

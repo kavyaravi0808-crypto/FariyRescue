@@ -48,6 +48,7 @@
       self.bind('btnHowBack', function () { self.show('menu'); });
       self.bind('btnSettingsBack', function () { self.show('menu'); });
       self.bind('btnLevelsBack', function () { self.show('menu'); });
+      self.bind('hint', function () { self.hint(null); });   // tap a hint to dismiss it
     }
   };
 })(window.FR = window.FR || {});
