@@ -149,6 +149,50 @@
         <canvas id="gameCanvas" aria-label="Fairy Rescue game board"></canvas>
         <div class="hint" id="hint" role="status" aria-live="polite"></div>
       </div>
+      <div class="overlay" id="overlay" hidden>
+        <canvas class="overlay__fx" id="fxCanvas" aria-hidden="true"></canvas>
+
+        <div class="panel panel--modal" id="ovPause" role="dialog" aria-modal="true" aria-labelledby="ovPauseTitle" hidden>
+          <h2 class="panel__title" id="ovPauseTitle">Paused</h2>
+          <p class="lead">The magic holds its breath. Take your time.</p>
+          <div class="panel__actions panel__actions--col">
+            <button class="btn btn--primary" id="btnResume" type="button">Resume</button>
+            <button class="btn" id="btnPauseRestart" type="button">Restart Level</button>
+            <button class="btn btn--ghost" id="btnPauseMenu" type="button">Main Menu</button>
+          </div>
+        </div>
+
+        <div class="panel panel--modal panel--win" id="ovWin" role="dialog" aria-modal="true" aria-labelledby="ovWinTitle" hidden>
+          <div class="win-stars" id="winStars" aria-hidden="true"></div>
+          <h2 class="panel__title panel__title--glow" id="ovWinTitle">Rescue Successful</h2>
+          <p class="lead" id="winStory"></p>
+          <div class="win-banner" id="winBanner" hidden>
+            <small>Achievement unlocked</small><b>MASTER FAIRY RESCUER</b>
+          </div>
+          <dl class="win-stats">
+            <div><dt><svg class="ico"><use href="#i-fairy"/></svg>Fairies rescued</dt><dd id="winFairies">0/0</dd></div>
+            <div><dt><svg class="ico"><use href="#i-crystal"/></svg>Crystals collected</dt><dd id="winCrystals">0/0</dd></div>
+            <div><dt id="winMovesLabel">Moves</dt><dd id="winMoves">0</dd></div>
+            <div class="win-stats__score"><dt>Score</dt><dd id="winScore">0</dd></div>
+          </dl>
+          <p class="win-note" id="winNote"></p>
+          <div class="panel__actions">
+            <button class="btn btn--primary" id="btnNext" type="button">Next Level</button>
+            <button class="btn" id="btnWinReplay" type="button">Replay</button>
+            <button class="btn btn--ghost" id="btnWinMenu" type="button">Main Menu</button>
+          </div>
+        </div>
+
+        <div class="panel panel--modal panel--lose" id="ovLose" role="dialog" aria-modal="true" aria-labelledby="ovLoseTitle" hidden>
+          <h2 class="panel__title" id="ovLoseTitle">The Magic Fades</h2>
+          <p class="lead" id="loseMsg"></p>
+          <div class="panel__actions">
+            <button class="btn btn--primary" id="btnRetry" type="button">Restart Level</button>
+            <button class="btn btn--ghost" id="btnLoseMenu" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
       <div class="dpad" id="dpad" aria-label="Movement pad">
         <button class="dpad__btn dpad__btn--up" data-dir="up" type="button" aria-label="Up"></button>
         <button class="dpad__btn dpad__btn--left" data-dir="left" type="button" aria-label="Left"></button>
@@ -175,6 +219,7 @@
   <script src="js/hud.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/screens.js"></script>
+  <script src="js/overlays.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

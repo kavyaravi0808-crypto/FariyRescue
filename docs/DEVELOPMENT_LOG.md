@@ -187,3 +187,18 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - Fixed stale help text that still mentioned hearts.
 - `tests/progress.test.js`: unlocking, best-result merging, achievements, save/restore with junk input, and rendering
   against a fake DOM. Verified in the browser: 7 cards, locked card refuses, picking Level 3 starts it, no console errors.
+
+## 22. Victory, game-over and pause screens
+- `js/overlays.js` (`FR.Overlays`) drives three modal panels inside the game screen: Pause (Resume / Restart / Main Menu),
+  Victory and Game Over (Restart Level / Main Menu). Only one panel shows at a time; focus moves to the primary button.
+- Victory ("RESCUE SUCCESSFUL"): animated 1-3 stars, rescued fairies, crystals, moves against par, score, "new personal
+  best" / achievement note, Next Level / Replay / Main Menu. Delayed 0.8 s so the final step is seen.
+- Level 7 finale: "RESCUE COMPLETE!", a longer golden firework display, the MASTER FAIRY RESCUER banner and a
+  "Level Select" button in place of Next Level.
+- Game over has a specific message for running out of energy, running out of moves, or any other failure.
+- `main.js` uses an `endToken` so a delayed win/lose panel can never appear after a restart or after leaving the level.
+  The old placeholder hints and auto-restart were removed.
+- Fixes found while testing in the browser: a lone "Moves" tile (now a 3-column stats row), a stray space in
+  "par 52 )", and fireworks hidden behind the panel (now drawn above it).
+- `tests/overlays.test.js` (7 tests, fake DOM). Browser flow verified: pause/resume, win -> Next Level, energy game over
+  -> Restart, pause -> Main Menu, Level 7 finale with the achievement, and a 390 px phone layout; no console errors.

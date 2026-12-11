@@ -12,6 +12,7 @@
 
   var levelIndex = 0;
   var hintsOn = true;
+  var endToken = 0;   // invalidates delayed win/lose overlays after a restart or exit
 
   /** Start (or restart) level `index` (0-based). */
   function startLevel(index) {
@@ -23,18 +24,22 @@
       game = new FR.Game();
       FR.Effects.attach(game, renderer);
       game.on('hint', function (h) { if (hintsOn) FR.UI.hint(h.text); });
-      game.on('pause', function () { FR.HUD.setPaused(true); });
-      game.on('resume', function () { FR.HUD.setPaused(false); });
+      game.on('pause', function () { FR.HUD.setPaused(true); FR.Overlays.showPause(); });
+      game.on('resume', function () { FR.HUD.setPaused(false); FR.Overlays.hide(); });
       game.on('lose', function (info) {
-        FR.UI.hint(info.reason === 'energy' ? 'Out of magic energy! Restarting the level...' : info.reason === 'moves' ? 'Out of moves! Restarting the level...' : 'The rescue failed. Restarting...');
-        setTimeout(function () { if (game.state === 'lost') startLevel(levelIndex); }, 2400);
+        var token = ++endToken;
+        setTimeout(function () { if (token === endToken && game.state === 'lost') FR.Overlays.showLose(info.reason); }, 900);
       });
       game.on('win', function (info) {
-        var r = FR.Progress.complete(levelIndex, info);
-        FR.UI.hint('RESCUE SUCCESSFUL!' + (r.newAchievements.length ? ' Achievement: ' + r.newAchievements[0].name : ''));
-        setTimeout(function () { if (game.state === 'won') openLevels(); }, 2600);
+        var r = FR.Progress.complete(levelIndex, info), token = ++endToken, idx = levelIndex;
+        setTimeout(function () {
+          if (token !== endToken || game.state !== 'won') return;
+          FR.Overlays.showWin(info, { level: FR.Levels[idx], levelIndex: idx, hasNext: FR.Progress.next(idx) >= 0, result: r });
+        }, 800);
       });
     }
+    endToken++;
+    FR.Overlays.hide();
     FR.UI.hint(null);
     game.loadMaze(level);
     renderer.setWorld(game);
@@ -80,6 +85,15 @@
 
     FR.UI.bind('btnPlay', function () { startLevel(FR.Progress.current()); });
     FR.UI.bind('btnLevels', openLevels);
+    FR.Overlays.wire({
+      resume: function () { if (game) game.resume(); },
+      restart: function () { startLevel(levelIndex); },
+      menu: function () { endToken++; FR.Overlays.hide(); FR.UI.show('menu'); },
+      next: function () {
+        var n = FR.Progress.next(levelIndex);
+        if (n < 0) { endToken++; FR.Overlays.hide(); openLevels(); } else startLevel(n);
+      }
+    });
     FR.Screens.renderLegend();
     FR.UI.bind('btnRestart', function () { startLevel(levelIndex); });
     FR.UI.bind('btnPause', function () { if (game) game.togglePause(); });
@@ -91,7 +105,7 @@
     }
 
     FR.UI.onChange(function (name) {
-      if (name !== 'game') { running = false; FR.Input.setEnabled(false); FR.Background.start(); }
+      if (name !== 'game') { FR.Overlays.hide(); running = false; FR.Input.setEnabled(false); FR.Background.start(); }
     });
   }
 
