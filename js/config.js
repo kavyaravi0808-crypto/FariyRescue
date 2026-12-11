@@ -11,6 +11,22 @@
     HINT_TIME: 6           // seconds a hint stays on screen
   };
 
+  /** Hints every level can fall back on when it does not define its own for a trigger. */
+  FR.DefaultHints = {
+    lowEnergy: 'Magic energy is running low! Grab a crystal to refill it, or take the shortest way.',
+    lowMoves: 'Only a few moves left - head straight for what you still need.'
+  };
+
+  FR.SCORE = {
+    FAIRY: 100,          // per rescued fairy
+    CRYSTAL: 50,         // per crystal
+    MOVE: 5,             // per move under twice par
+    ENERGY: 2,           // per point of energy left
+    SPARE_MOVE: 3,       // per move left under a move limit
+    TIME: 2,             // per second under two minutes
+    LOW_FRACTION: 0.2    // warn when this share of energy / moves remains
+  };
+
   FR.DIFFICULTY = {
     easy: 'Easy',
     easyMedium: 'Easy to Medium',

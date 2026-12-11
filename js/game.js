@@ -47,6 +47,8 @@
     this.exitAnim = 0;
     this.stats = null;
     this.hintsShown = {};
+    this.lowEnergyWarned = false;
+    this.lowMovesWarned = false;
     this.setupCollectibles(m, level);
     this.setupSwitches(m);
     this.setupKeys(m);
@@ -61,7 +63,7 @@
   /** Show the level's hint for a trigger (start, rescue, allRescued, crystal, barrierBlocked...), once each. */
   Game.prototype.hint = function (when) {
     var hints = (this.level && this.level.hints) || {};
-    var text = hints[when];
+    var text = hints[when] || FR.DefaultHints[when];
     if (!text || this.hintsShown[when]) return;
     this.hintsShown[when] = true;
     this.emit('hint', { when: when, text: text });
@@ -255,12 +257,58 @@
     if (this.exit && this.exitOpen() && FR.Collision.playerTouches(p, this.exit.x, this.exit.y, 0.2)) this.win();
   };
 
-  /** Points for the level: fairies, crystals and a bonus for efficient, quick play. */
-  Game.prototype.computeScore = function () {
+  /** Itemised score: fairies, crystals, efficiency (moves under twice par), leftover resources and speed. */
+  Game.prototype.scoreBreakdown = function () {
+    var K = FR.SCORE, par = (this.level && this.level.par) || 40;
+    var b = {
+      fairies: this.followers.length * K.FAIRY,
+      crystals: this.collected * K.CRYSTAL,
+      efficiency: Math.max(0, par * 2 - this.moves) * K.MOVE,
+      resources: 0,
+      speed: Math.max(0, Math.round(120 - this.time)) * K.TIME
+    };
+    if (this.energy != null) b.resources += Math.max(0, this.energy) * K.ENERGY;
+    if (this.moveLimit != null) b.resources += Math.max(0, this.movesLeft()) * K.SPARE_MOVE;
+    b.total = b.fairies + b.crystals + b.efficiency + b.resources + b.speed;
+    return b;
+  };
+
+  Game.prototype.computeScore = function () { return this.scoreBreakdown().total; };
+
+  /** 3 stars: within 3 moves of par; 2 stars: within 10 moves or 30% of par (whichever is more); otherwise 1. */
+  Game.prototype.starRating = function () {
     var par = (this.level && this.level.par) || 40;
-    var moveBonus = Math.max(0, (par * 2 - this.moves)) * 5;
-    var timeBonus = Math.max(0, Math.round(120 - this.time)) * 2;
-    return this.followers.length * 100 + this.collected * 50 + moveBonus + timeBonus;
+    if (this.moves <= par + 3) return 3;
+    if (this.moves <= Math.max(par + 10, Math.ceil(par * 1.3))) return 2;
+    return 1;
+  };
+
+  /** Everything the HUD shows about resources, in one place. */
+  Game.prototype.resources = function () {
+    return {
+      energy: this.energy, energyMax: this.energyMax,
+      movesLeft: this.moveLimit == null ? null : this.movesLeft(), moveLimit: this.moveLimit,
+      moves: this.moves,
+      crystals: this.collected, crystalsTotal: this.crystals.length,
+      fairies: this.followers.length, fairiesTotal: this.fairies.length,
+      keys: this.keyCount, timeLeft: null
+    };
+  };
+
+  /** Warn once when energy or moves drop under the low-resource threshold. */
+  Game.prototype.checkLowResources = function () {
+    var f = FR.SCORE.LOW_FRACTION;
+    if (this.energy != null && this.energyMax && this.energy > 0 && this.energy <= Math.ceil(this.energyMax * f) && !this.lowEnergyWarned) {
+      this.lowEnergyWarned = true;
+      this.emit('lowEnergy', this.energy);
+      this.hint('lowEnergy');
+    }
+    if (this.energy != null && this.energyMax && this.energy > Math.ceil(this.energyMax * f)) this.lowEnergyWarned = false;
+    if (this.moveLimit != null && this.movesLeft() > 0 && this.movesLeft() <= Math.max(3, Math.ceil(this.moveLimit * f)) && !this.lowMovesWarned) {
+      this.lowMovesWarned = true;
+      this.emit('lowMoves', this.movesLeft());
+      this.hint('lowMoves');
+    }
   };
 
   Game.prototype.win = function () {
@@ -269,7 +317,9 @@
     this.stats = {
       fairies: this.followers.length, fairiesTotal: this.fairies.length,
       crystals: this.collected, crystalsTotal: this.crystals.length,
-      moves: this.moves, time: this.time, score: this.computeScore()
+      moves: this.moves, time: this.time, par: (this.level && this.level.par) || 0,
+      breakdown: this.scoreBreakdown(), score: this.computeScore(), stars: this.starRating(),
+      perfect: this.crystals.length > 0 && this.collected === this.crystals.length
     };
     this.emit('win', this.stats);
   };
@@ -325,6 +375,7 @@
       this.emit('energy', this.energy);
     }
     this.emit('step', player);
+    this.checkLowResources();
   };
 
   Game.prototype.onArrive = function (player) {

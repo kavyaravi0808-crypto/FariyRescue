@@ -152,3 +152,15 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - `Game.portalLinks()` exposes the teleport network; beams are cleared on restart.
 - `tests/mechanics.test.js` checks the module API, beams, that every switch has a door (and vice versa), that no portal
   group has a single member, and that no patrol path crosses a portal, door, gate or other special tile in any level.
+
+## 19. Crystal collection and resource management
+- Crystals refill energy (`crystalEnergy`, capped at the level maximum) and score points; the energy/move budget is now
+  a first-class resource: `Game.resources()` returns energy, moves left, crystals, fairies and keys for the HUD.
+- Low-resource warnings: a one-shot `lowEnergy` / `lowMoves` event and hint when 20% of the budget remains (falls back
+  to the shared `FR.DefaultHints`), re-armed after a refill.
+- Itemised scoring (`scoreBreakdown`): fairies, crystals, efficiency under twice par, leftover energy / spare moves and
+  speed. Star rating: 3 stars within 3 moves of par, 2 within max(10 moves, 30%), else 1. The win stats carry the
+  breakdown, stars and a "perfect crystals" flag for the victory screen and level select.
+- Bug found by the tests and fixed: with small par values the old 2-star window was empty.
+- `tests/resources.test.js` covers the snapshot, warnings, re-arming, score arithmetic, stars and that every level's par
+  equals the solver's shortest solution and fits its move limit.
