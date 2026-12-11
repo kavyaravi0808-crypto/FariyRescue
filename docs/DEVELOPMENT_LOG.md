@@ -174,3 +174,16 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
 - Hearts removed from the HUD (the game has no lives; running out of energy or moves is the failure condition).
 - `tests/hud.test.js` uses a fake DOM to check the label, counters, progress, meters, low-energy flag, optional stats
   and that every element id exists in `index.html`. Checked in a browser at 1280x720 on Level 5.
+
+## 21. Level selection and progression system
+- `js/progress.js` (`FR.Progress`): best result per level (stars, score, fewest moves, perfect crystals), unlocking
+  (level N+1 opens when level N is completed), `current()` for the Play button, five achievements including
+  MASTER FAIRY RESCUER (clearing Level 7), snapshot/restore with validation and an `onSave` hook for the storage layer.
+- `js/screens.js`: builds the level-select cards (number, name, difficulty, stars, Ready / Completed - replay / Locked,
+  lock icon, accessible labels), the achievement badges and the How to Play mechanics legend (12 canvas pictograms).
+  Locked cards show a hint instead of starting.
+- `js/main.js`: Level Selection button, Play resumes at the first unfinished level, a win records progress and shows
+  any new achievement, then returns to the level select (the dedicated victory screen follows in commit 22).
+- Fixed stale help text that still mentioned hearts.
+- `tests/progress.test.js`: unlocking, best-result merging, achievements, save/restore with junk input, and rendering
+  against a fake DOM. Verified in the browser: 7 cards, locked card refuses, picking Level 3 starts it, no console errors.

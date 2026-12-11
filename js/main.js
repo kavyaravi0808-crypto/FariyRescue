@@ -29,9 +29,10 @@
         FR.UI.hint(info.reason === 'energy' ? 'Out of magic energy! Restarting the level...' : info.reason === 'moves' ? 'Out of moves! Restarting the level...' : 'The rescue failed. Restarting...');
         setTimeout(function () { if (game.state === 'lost') startLevel(levelIndex); }, 2400);
       });
-      game.on('win', function () {
-        FR.UI.hint('RESCUE SUCCESSFUL!');
-        setTimeout(function () { if (game.state === 'won') FR.UI.show('menu'); }, 2600);
+      game.on('win', function (info) {
+        var r = FR.Progress.complete(levelIndex, info);
+        FR.UI.hint('RESCUE SUCCESSFUL!' + (r.newAchievements.length ? ' Achievement: ' + r.newAchievements[0].name : ''));
+        setTimeout(function () { if (game.state === 'won') openLevels(); }, 2600);
       });
     }
     FR.UI.hint(null);
@@ -47,6 +48,11 @@
   }
 
   FR.startLevel = startLevel;
+
+  function openLevels() {
+    FR.Screens.renderLevels(startLevel);
+    FR.UI.show('levels');
+  }
 
   function tick(now) {
     if (!running) return;
@@ -72,7 +78,9 @@
       mute: function () { FR.HUD.setMuted(!FR.HUD.isMuted()); }
     });
 
-    FR.UI.bind('btnPlay', function () { startLevel(0); });
+    FR.UI.bind('btnPlay', function () { startLevel(FR.Progress.current()); });
+    FR.UI.bind('btnLevels', openLevels);
+    FR.Screens.renderLegend();
     FR.UI.bind('btnRestart', function () { startLevel(levelIndex); });
     FR.UI.bind('btnPause', function () { if (game) game.togglePause(); });
     FR.UI.bind('btnSound', function () { FR.HUD.setMuted(!FR.HUD.isMuted()); });
