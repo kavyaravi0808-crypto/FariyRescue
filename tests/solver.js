@@ -25,6 +25,9 @@ function solve(level, opts) {
   m.doors.forEach(function (d) { doorAt[d.x + ',' + d.y] = d.id; });
   var allF = (1 << m.fairies.length) - 1;
   var trackC = m.barriers.length > 0 || !!level.crystalEnergy;
+  var shadowSet = {};
+  m.shadows.forEach(function (p) { shadowSet[p.x + ',' + p.y] = true; });
+  var shadowCost = level.shadowCost || 3, crystalEnergy = level.crystalEnergy || 0;
   var unlimited = level.energy == null;
   var movers = (level.movers || []).map(function (d) { return d.path; });
   var vIdx = {}, tSet = {}, portalAt = {}, partner = {};
@@ -103,7 +106,11 @@ function solve(level, opts) {
         if (s.kn < 1) continue;
         n.kn--; n.lk |= 1 << lIdx[k];
       }
-      if (trackC && cIdx[k] != null) n.c |= 1 << cIdx[k];
+      if (!unlimited && shadowSet[k]) n.en -= shadowCost - 1;
+      if (trackC && cIdx[k] != null) {
+        if (!(n.c >> cIdx[k] & 1) && !unlimited && crystalEnergy) n.en = Math.min(level.energy, n.en + crystalEnergy);
+        n.c |= 1 << cIdx[k];
+      }
       if (fIdx[k] != null) n.f |= 1 << fIdx[k];
       var here = s.x + ',' + s.y;
       if (vIdx[here] != null) n.vg |= 1 << vIdx[here];

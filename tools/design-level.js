@@ -28,6 +28,12 @@ var PROFILES = {
     portals: [2, 2], vanish: 3, timed: 2, doors: 2, switch: 'a', links: { a: ['timers'] }, timedCfg: { period: 3, open: false },
     parMin: 45, parMax: 90,
     matters: ['portals', 'vanish', 'timed', 'door', 'link']
+  },
+  5: {
+    cols: 19, rows: 11, braid: 0.08, fairies: 4, crystals: 7, portals: [], vanish: 0, timed: 0,
+    shadows: 7, keys: 2, movers: 2, crystalEnergy: 4, shadowCost: 3,
+    parMin: 70, parMax: 140, energyMode: true,
+    matters: ['shadows', 'locks', 'movers', 'crystals']
   }
 };
 
@@ -68,6 +74,26 @@ function build(profile, seed) {
     var sw = take(dead().length ? dead() : free()); if (!sw) return null; put(sw, profile.switch);
     for (i = 0; i < (profile.doors || 0); i++) { var d = take(corridors()); if (!d) return null; put(d, profile.switch.toUpperCase()); }
   }
+  for (i = 0; i < (profile.shadows || 0); i++) { var sd = take(corridors()); if (!sd) return null; put(sd, 's'); }
+  for (i = 0; i < (profile.keys || 0); i++) {
+    var ky = take(dead()); var lk = take(corridors()); if (!ky || !lk) return null; put(ky, 'k'); put(lk, 'L');
+  }
+  var movers = [];
+  for (i = 0; i < (profile.movers || 0); i++) {
+    var runs = [];
+    for (var yy = 1; yy < profile.rows - 1; yy++) for (var xx = 1; xx < profile.cols - 3; xx++) {
+      if (grid[yy][xx] === '.' && grid[yy][xx + 1] === '.' && grid[yy][xx + 2] === '.' && !used[xx + ',' + yy] && !used[(xx + 1) + ',' + yy] && !used[(xx + 2) + ',' + yy]) runs.push([[xx, yy], [xx + 1, yy], [xx + 2, yy]]);
+    }
+    for (yy = 1; yy < profile.rows - 3; yy++) for (xx = 1; xx < profile.cols - 1; xx++) {
+      if (grid[yy][xx] === '.' && grid[yy + 1][xx] === '.' && grid[yy + 2][xx] === '.' && !used[xx + ',' + yy] && !used[xx + ',' + (yy + 1)] && !used[xx + ',' + (yy + 2)]) runs.push([[xx, yy], [xx, yy + 1], [xx, yy + 2]]);
+    }
+    runs = runs.filter(function (r) { return !(r[0][0] <= 3 && r[0][1] <= 3); });
+    if (!runs.length) return null;
+    var run = runs[Math.floor(rand() * runs.length)];
+    run.forEach(function (c) { used[c[0] + ',' + c[1]] = true; });
+    movers.push({ path: run, start: Math.floor(rand() * 3), dir: rand() < 0.5 ? 1 : -1, kind: 'shade' });
+  }
+  profile._movers = movers;
   for (i = 0; i < (profile.crystals || 0); i++) { var cr = take(free()); if (!cr) return null; put(cr, '*'); }
   return grid.map(function (r) { return r.join(''); });
 }
@@ -75,7 +101,45 @@ function build(profile, seed) {
 function variant(level, fn) { var l = JSON.parse(JSON.stringify(level)); fn(l); return l; }
 function sub(l, re, to) { l.grid = l.grid.map(function (r) { return r.replace(re, to); }); }
 
+function minEnergy(level, hi) {
+  var lo = 1, best = null;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1, l = JSON.parse(JSON.stringify(level)); l.energy = mid;
+    if (solver.solve(l)) { best = mid; hi = mid - 1; } else lo = mid + 1;
+  }
+  return best;
+}
+
+function evaluateEnergy(profile, grid) {
+  var level = { theme: 'shadow', grid: grid, movers: profile._movers, shadowCost: profile.shadowCost, crystalEnergy: profile.crystalEnergy, energy: null };
+  if (!FR.Maze.validate(level).ok) return null;
+  var free = solver.solve(level, { maxDepth: profile.parMax + 20 });
+  if (!free || free.length < profile.parMin || free.length > profile.parMax) return null;
+  var need = minEnergy(level, 260);
+  if (!need) return null;
+  var withCrystalsOff = JSON.parse(JSON.stringify(level)); withCrystalsOff.crystalEnergy = 0;
+  var needNoCrystals = minEnergy(withCrystalsOff, need + 40);
+  var final = JSON.parse(JSON.stringify(level)); final.energy = need + 3;
+  var r = solver.solve(final);
+  if (!r) return null;
+  var why = { needWithCrystals: need, needWithout: needNoCrystals || 'x' };
+  var ok = true;
+  // every mechanic must matter
+  var noShadow = JSON.parse(JSON.stringify(level)); noShadow.grid = noShadow.grid.map(function (x) { return x.replace(/s/g, '.'); });
+  var noLock = JSON.parse(JSON.stringify(level)); noLock.grid = noLock.grid.map(function (x) { return x.replace(/L/g, '.'); });
+  var noMover = JSON.parse(JSON.stringify(level)); noMover.movers = [];
+  var nS = minEnergy(noShadow, need + 5), nL = solver.solve(noLock, { maxDepth: free.length + 5 }), nM = solver.solve(noMover, { maxDepth: free.length + 5 });
+  why.noShadowNeed = nS || 'x'; why.noLockPar = nL ? nL.length : 'x'; why.noMoverPar = nM ? nM.length : 'x'; why.par = free.length;
+  if (!(nS && nS < need)) ok = false;
+  if (!(nL && nL.length < free.length)) ok = false;
+  if (!(nM && nM.length < free.length)) ok = false;
+  if (!(!needNoCrystals || needNoCrystals > need)) ok = false;
+  final.par = r.length;
+  return ok ? { par: r.length, why: why, level: final, solution: r } : null;
+}
+
 function evaluate(profile, grid) {
+  if (profile.energyMode) return evaluateEnergy(profile, grid);
   var level = { theme: 'cave', grid: grid, timed: profile.timedCfg, links: profile.links };
   if (!FR.Maze.validate(level).ok) return null;
   var base = solver.solve(level, { maxDepth: profile.parMax + 10 });
@@ -111,13 +175,15 @@ for (var s = seed0; s < seed0 + tries; s++) {
   if (!r) continue;
   good++;
   r.seed = s;
-  if (!best || Math.abs(r.par - 65) < Math.abs(best.par - 65)) best = r;
+  if (!best || Math.abs(r.par - (profile.parMin + profile.parMax) / 2) < Math.abs(best.par - (profile.parMin + profile.parMax) / 2)) best = r;
 }
 console.log('tested ' + tested + ' candidates, ' + good + ' satisfied every rule');
 if (best) {
   console.log('best seed ' + best.seed + ' par ' + best.par + ' (without each mechanic: ' + JSON.stringify(best.why) + ')');
   console.log(FR.Maze.format(best.level.grid));
   console.log(JSON.stringify(best.level.grid));
+  if (best.level.movers) console.log('movers ' + JSON.stringify(best.level.movers));
+  if (best.level.energy != null) console.log('energy ' + best.level.energy + ' par ' + best.par);
 } else {
   console.log('no candidate found; raise tries or loosen the profile');
 }

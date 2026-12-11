@@ -6,6 +6,7 @@
  *   F  caged fairy          *  crystal               X  crystal barrier      h  hidden passage (looks like wall)
  *   k  key                  L  locked gate           a-d  switches (id a..d)  A-D  doors opened by the matching switch
  *   1-6  portals (same digit = linked group)         t  timed barrier         v  vanishing platform
+ *   s  shadow patch (entering drains extra energy)
  */
 (function (FR) {
   'use strict';
@@ -75,7 +76,7 @@
       cols: cols, rows: rows, grid: grid,
       start: null, exit: null,
       fairies: [], crystals: [], keys: [], locks: [], barriers: [], hidden: [],
-      switches: [], doors: [], portals: [], timed: [], vanish: [], walls: []
+      switches: [], doors: [], portals: [], timed: [], vanish: [], shadows: [], walls: []
     };
     for (var y = 0; y < rows; y++) {
       m.walls.push([]);
@@ -92,6 +93,7 @@
         else if (ch === 'h') m.hidden.push(pt);
         else if (ch === 't') m.timed.push(pt);
         else if (ch === 'v') m.vanish.push(pt);
+        else if (ch === 's') m.shadows.push(pt);
         else if (ch >= 'a' && ch <= 'd') m.switches.push({ x: x, y: y, id: ch });
         else if (ch >= 'A' && ch <= 'D') m.doors.push({ x: x, y: y, id: ch.toLowerCase() });
         else if (ch >= '1' && ch <= '6') m.portals.push({ x: x, y: y, group: ch });

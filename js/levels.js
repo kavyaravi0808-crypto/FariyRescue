@@ -117,6 +117,40 @@
         '#2......#tAv..#.#',
         '#################'
       ]
+    },
+
+    /* ---------------------------------------------------------------- 5 */
+    {
+      id: 5, name: 'Shadow Kingdom', difficulty: 'mediumHard', theme: 'shadow',
+      story: 'Darkness has swallowed the kingdom. Four fairies hide among the shadows, guarded by restless shades.',
+      energy: 105, hearts: 3, par: 102, shadowCost: 3, crystalEnergy: 4,
+      movers: [
+        { path: [[14, 9], [15, 9], [16, 9]], start: 0, dir: -1, kind: 'shade' },
+        { path: [[3, 7], [4, 7], [5, 7]], start: 0, dir: -1, kind: 'shade' }
+      ],
+      hints: {
+        start: 'The Shadow Kingdom. Four fairies are hidden here, and your magic energy is tight. Crystals restore +4 energy!',
+        shadow: 'Shadow patches drain 3 energy instead of 1. Walk around them when you can.',
+        moverNear: 'A shade patrols this corridor. It glides one tile per step - wait for it to pass, or time your move.',
+        key: 'Another golden key. Each key opens exactly one gate.',
+        lockBlocked: 'A gate with no key. Collect a golden key first.',
+        crystal: 'Crystal energy! Collect crystals to stay ahead of the darkness.',
+        rescue: 'One fairy free. Rescue every one before heading for the exit.',
+        allRescued: 'All four fairies are safe - flee to the exit portal!'
+      },
+      grid: [
+        '###################',
+        '#P......#....*.sF.#',
+        '###.#.#.#.###.#####',
+        '#.*...#....k#.....#',
+        '#s###*###########s#',
+        '#...#L#..*......#.#',
+        '###*#.#.#######*#.#',
+        '#.F...F.#k#.s.#L#s#',
+        '#.#######s#F#.#.#.#',
+        '#..*......s.#....E#',
+        '###################'
+      ]
     }
   ];
 })(window.FR = window.FR || {});

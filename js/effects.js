@@ -23,7 +23,7 @@
         var pos = centre(c.x, c.y);
         fx.burst(pos.x, pos.y, '#7df3ff', 14, 100, 0.7);
         fx.ring(pos.x, pos.y, '#7df3ff', 30);
-        fx.text(pos.x, pos.y - 18, '+1 crystal', '#d9fbff');
+        fx.text(pos.x, pos.y - 18, game.crystalEnergy && game.energy != null ? '+' + game.crystalEnergy + ' energy' : '+1 crystal', '#d9fbff');
       });
 
       game.on('barrierOpen', function (barriers) {
@@ -100,6 +100,12 @@
       });
 
       game.on('timersFlipped', function () { renderer.flash = Math.max(renderer.flash, 0.3); });
+
+      game.on('shadow', function (sh) {
+        var pos = centre(sh.x, sh.y);
+        fx.burst(pos.x, pos.y, '#8d6bf0', 14, 70, 0.7);
+        fx.text(pos.x, pos.y - 20, '-' + game.shadowCost + ' energy', '#c9b6ff');
+      });
 
       game.on('doorBlocked', function () {
         var p = game.player.centre();

@@ -285,6 +285,8 @@
     var sws = world.switches || [], drs = world.doors || [];
     for (i = 0; i < sws.length; i++) this.drawSwitch(sws[i], t);
     for (i = 0; i < drs.length; i++) if (drs[i].anim < 0.98) this.drawDoor(drs[i], t);
+    var shd = world.shadows || [];
+    for (i = 0; i < shd.length; i++) this.drawShadow(shd[i], t);
     var vn = world.vanish || [], tmd = world.timed || [], pts = world.portals || [];
     for (i = 0; i < vn.length; i++) this.drawVanish(vn[i], t);
     for (i = 0; i < tmd.length; i++) this.drawTimed(tmd[i], world, t);
@@ -565,6 +567,27 @@
     ctx.restore();
   };
 
+  /** Shadow patch: swirling dark mist that drains extra magic energy when crossed. */
+  Renderer.prototype.drawShadow = function (sh, t) {
+    var ctx = this.ctx, T = this.T, cx = (sh.x + 0.5) * T, cy = (sh.y + 0.5) * T;
+    ctx.save();
+    var g = ctx.createRadialGradient(cx, cy, 2, cx, cy, T * 0.62);
+    g.addColorStop(0, 'rgba(10,4,24,0.92)'); g.addColorStop(1, 'rgba(60,20,110,0.15)');
+    ctx.fillStyle = g; ctx.fillRect(sh.x * T, sh.y * T, T, T);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 3; i++) {
+      var a = t * 0.9 + i * 2.1 + sh.phase;
+      ctx.fillStyle = 'rgba(141,107,240,0.22)';
+      ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * 9, cy + Math.sin(a * 1.3) * 8, 9, 6, a, 0, TAU); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = 'rgba(167,120,255,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+    ctx.strokeRect(sh.x * T + 3, sh.y * T + 3, T - 6, T - 6); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(201,182,255,0.8)'; ctx.font = '700 10px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('-' + (this.world.shadowCost || 3), cx, cy + 1);
+    ctx.restore();
+  };
+
   /** Hidden passage: looks exactly like the wall around it, with a faint glimmer, until discovered. */
   Renderer.prototype.drawHidden = function (h, t) {
     var ctx = this.ctx, T = this.T, sp = this.hiddenSprites && this.hiddenSprites[h.x + ',' + h.y];
@@ -635,6 +658,23 @@
       ctx.fillStyle = '#ff9ec7';
       ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-4, -6); ctx.lineTo(-1, 0); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
       ctx.restore();
+    }
+    if (mv.kind === 'shade') {
+      this.glow(cx, cy, 34, '140,90,255', 0.45);
+      ctx.save();
+      ctx.translate(cx, cy + Math.sin(t * 3 + mv.idx) * 2);
+      var sg = ctx.createRadialGradient(0, -4, 2, 0, 0, 20);
+      sg.addColorStop(0, '#3b2468'); sg.addColorStop(1, '#0a0418');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.moveTo(-15, 14);
+      ctx.quadraticCurveTo(-18, -14, 0, -17); ctx.quadraticCurveTo(18, -14, 15, 14);
+      for (var w = 0; w < 4; w++) ctx.quadraticCurveTo(15 - w * 7.5 - 3.75, 8 + (w % 2 ? 5 : -2), 15 - (w + 1) * 7.5, 14);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(167,120,255,0.8)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = '#d9fbff';
+      ctx.beginPath(); ctx.ellipse(-5.5, -3, 2.6, 3.6, 0, 0, TAU); ctx.ellipse(5.5, -3, 2.6, 3.6, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+      return;
     }
     this.glow(cx, cy, 34, '255,120,190', 0.4);
     ctx.save();

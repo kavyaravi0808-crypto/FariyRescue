@@ -113,3 +113,14 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
   mazes and only keeps ones where every mechanic changes the optimal solution.
 - Solver extended (portals, timers, platforms, links, move limit; parent-pointer BFS). `tests/cave.test.js` covers every
   mechanic and proves each one matters on Level 4.
+
+## 15. Level 5 - Shadow Kingdom
+- New mechanics: **shadow patches** (`s`) drain 3 energy instead of 1 when crossed (`shadowCost`), **shade enemies**
+  (non-graphic patrol hazards: solid, telegraphed with arrows, drawn as hooded wisps), and **crystal energy**
+  (`crystalEnergy`): each crystal refills energy, so crystals become part of resource planning.
+- Level 5 (19x11): four fairies, two keys and two gates, seven shadow patches, two shade patrols, seven crystals,
+  energy budget 105 (+4 per crystal), par 102. The layout came from `tools/design-level.js` (energy mode), which only
+  keeps candidates where shadows, gates, shades and crystal refills all change the answer; a test also proves the level
+  is impossible without refills.
+- Solver models shadow cost and refills exactly; the real game replays its solution to victory.
+- `tests/shadow.test.js` covers the new rules and the Level 5 requirements.

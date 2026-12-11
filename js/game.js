@@ -147,7 +147,7 @@
     this.movers = (level.movers || []).map(function (def) {
       var cells = def.path.map(function (c) { return { x: c[0], y: c[1] }; });
       var i0 = def.start || 0, c0 = cells[i0];
-      return { path: cells, idx: i0, dir: def.dir || 1, prevX: c0.x, prevY: c0.y, x: c0.x, y: c0.y, slide: 1 };
+      return { kind: def.kind || 'thorn', path: cells, idx: i0, dir: def.dir || 1, prevX: c0.x, prevY: c0.y, x: c0.x, y: c0.y, slide: 1 };
     });
   };
 
@@ -183,6 +183,14 @@
     this.timerInvert = false;
     this.vanish = m.vanish.map(function (p) { return { x: p.x, y: p.y, gone: false, anim: 0 }; });
     this.moveLimit = level.moveLimit || null;
+    this.shadows = m.shadows.map(function (p, i) { return { x: p.x, y: p.y, phase: i * 1.1 }; });
+    this.shadowCost = level.shadowCost || 3;
+    this.crystalEnergy = level.crystalEnergy || 0;
+  };
+
+  Game.prototype.shadowAt = function (x, y) {
+    for (var i = 0; i < this.shadows.length; i++) if (this.shadows[i].x === x && this.shadows[i].y === y) return this.shadows[i];
+    return null;
   };
 
   Game.prototype.portalAt = function (x, y) {
@@ -353,6 +361,10 @@
   Game.prototype.collectCrystal = function (c) {
     c.taken = true;
     this.collected++;
+    if (this.energy != null && this.crystalEnergy) {
+      this.energy = Math.min(this.energyMax, this.energy + this.crystalEnergy);
+      this.emit('energy', this.energy);
+    }
     this.emit('crystal', c);
     this.hint('crystal');
     if (!this.barriersOpen() && this.barriers.length && this.collected >= this.barrierNeed) this.openBarriers();
@@ -390,7 +402,12 @@
     var lk = this.lockAt(player.gx, player.gy);
     if (lk && !lk.open) { lk.open = true; this.keyCount--; this.emit('unlock', lk); this.hint('unlock'); }
     this.advanceMovers();
-    if (this.energy != null) { this.energy--; this.emit('energy', this.energy); }
+    if (this.energy != null) {
+      var cost = 1, sh = this.shadowAt(player.gx, player.gy);
+      if (sh) { cost = this.shadowCost; this.emit('shadow', sh); this.hint('shadow'); }
+      this.energy -= cost;
+      this.emit('energy', this.energy);
+    }
     this.emit('step', player);
   };
 
