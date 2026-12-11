@@ -151,6 +151,39 @@
         '#..*......s.#....E#',
         '###################'
       ]
+    },
+
+    /* ---------------------------------------------------------------- 6 */
+    {
+      id: 6, name: 'Ancient Fairy Temple', difficulty: 'hard', theme: 'temple',
+      story: 'Beneath the ruins, an ancient temple hides three fairies behind gates, timers and a ring of portals.',
+      energy: null, moveLimit: 112, hearts: 3, par: 100,
+      timed: { period: 3, open: false },
+      links: { a: ['timers'] },
+      hints: {
+        start: 'The Ancient Fairy Temple. Two switches (A and B), a key gate, violet timers and portal rings - and only 112 moves!',
+        teleport: 'Three portals with the same number form a ring: each one sends you to the next.',
+        timers: 'Violet barriers flip every three steps. Switch A also flips their rhythm!',
+        switch: 'A switch clicked. Remember: stepping on it again undoes it.',
+        doorBlocked: 'A sealed door - find the switch with the same letter.',
+        lockBlocked: 'The final gate needs a golden key from somewhere in the temple.',
+        key: 'The temple key! Save it for the gate near the exit.',
+        rescue: 'A fairy is free. Keep going - the temple still holds more.',
+        allRescued: 'Every fairy is free! The exit portal is open - but the temple is not done with you.'
+      },
+      grid: [
+        '###################',
+        '#P#a......2*#....A#',
+        '#.###.#.###1###.#.#',
+        '#.......#b#...#F#.#',
+        '#########F###.###.#',
+        '#.*.#..*...k#.*1#.#',
+        '###.#.###.#####.#B#',
+        '#.A.#.#...#.....1.#',
+        '#B###.#.###.#.###.#',
+        '#tE.Lt#..2..#...Ft#',
+        '###################'
+      ]
     }
   ];
 })(window.FR = window.FR || {});

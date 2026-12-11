@@ -29,6 +29,12 @@ var PROFILES = {
     parMin: 45, parMax: 90,
     matters: ['portals', 'vanish', 'timed', 'door', 'link']
   },
+  6: {
+    cols: 19, rows: 11, braid: 0.12, fairies: 3, crystals: 4, portals: [3, 2], vanish: 0, timed: 3, keys: 1,
+    switches: [{ id: 'a', doors: 2 }, { id: 'b', doors: 2 }], links: { a: ['timers'] }, timedCfg: { period: 3, open: false },
+    parMin: 80, parMax: 130,
+    matters: ['portals', 'timed', 'doorA', 'doorB', 'lock', 'link']
+  },
   5: {
     cols: 19, rows: 11, braid: 0.08, fairies: 4, crystals: 7, portals: [], vanish: 0, timed: 0,
     shadows: 7, keys: 2, movers: 2, crystalEnergy: 4, shadowCost: 3,
@@ -70,6 +76,10 @@ function build(profile, seed) {
   });
   for (i = 0; i < (profile.vanish || 0); i++) { var v = take(corridors()); if (!v) return null; put(v, 'v'); }
   for (i = 0; i < (profile.timed || 0); i++) { var t = take(corridors()); if (!t) return null; put(t, 't'); }
+  (profile.switches || []).forEach(function (sd) {
+    var sw2 = take(dead().length ? dead() : free()); if (!sw2) return; put(sw2, sd.id);
+    for (var di = 0; di < sd.doors; di++) { var dd = take(corridors()); if (!dd) return; put(dd, sd.id.toUpperCase()); }
+  });
   if (profile.switch) {
     var sw = take(dead().length ? dead() : free()); if (!sw) return null; put(sw, profile.switch);
     for (i = 0; i < (profile.doors || 0); i++) { var d = take(corridors()); if (!d) return null; put(d, profile.switch.toUpperCase()); }
@@ -146,10 +156,13 @@ function evaluate(profile, grid) {
   if (!base || base.length < profile.parMin || base.length > profile.parMax) return null;
   var par = base.length, why = {};
   var res = {
-    portals: variant(level, function (l) { sub(l, /[12]/g, '.'); }),
+    portals: variant(level, function (l) { sub(l, /[1-6]/g, '.'); }),
     vanish: variant(level, function (l) { sub(l, /v/g, '.'); }),
     timed: variant(level, function (l) { sub(l, /t/g, '.'); }),
     door: variant(level, function (l) { sub(l, /[A-D]/g, '.'); }),
+    doorA: variant(level, function (l) { sub(l, /A/g, '.'); }),
+    doorB: variant(level, function (l) { sub(l, /B/g, '.'); }),
+    lock: variant(level, function (l) { sub(l, /L/g, '.'); }),
     link: variant(level, function (l) { l.links = {}; })
   };
   var ok = true;

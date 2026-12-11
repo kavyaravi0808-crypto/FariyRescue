@@ -124,3 +124,12 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
   is impossible without refills.
 - Solver models shadow cost and refills exactly; the real game replays its solution to victory.
 - `tests/shadow.test.js` covers the new rules and the Level 5 requirements.
+
+## 16. Level 6 - Ancient Fairy Temple
+- No new engine rules: Level 6 is a puzzle built from the existing mechanics used together - two switches (A and B)
+  with two doors each, a key gate guarding the final approach, three timed barriers, a three-portal ring plus a portal
+  pair ("advanced teleportation"), and switch A also inverting the timers.
+- Layout (19x11, three fairies, par 100, move limit 112) found with `tools/design-level.js` (profile 6), which keeps
+  only candidates where both door sets, the key gate, the timers, the portals and the A-timers link each change the best
+  route. `tests/cave.test.js` re-proves that and checks the margin over par.
+- Temple stone walls with carved glyphs; hints teach the portal ring and switch/timer interaction.

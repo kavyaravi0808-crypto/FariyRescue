@@ -156,4 +156,37 @@ h.test('level 4: one move fewer than par is impossible and the limit is respecte
   h.assert(solver.solve(lv4), 'solvable within the real limit');
 });
 
+/* ---------------- Level 6 ---------------- */
+var lv6 = FR.Levels[5];
+function variant6(fn) { var l = JSON.parse(JSON.stringify(lv6)); fn(l); return l; }
+function sub6(l, re, to) { l.grid = l.grid.map(function (r) { return r.replace(re, to); }); }
+
+h.test('level 6 interlinks two switches, a key gate, timers, a portal ring and three fairies', function () {
+  var m = FR.Maze.parse(lv6);
+  h.eq(m.fairies.length, 3);
+  h.eq(m.switches.length, 2); h.assert(m.doors.length >= 4, 'doors for both switches');
+  h.eq(m.keys.length, 1); h.eq(m.locks.length, 1);
+  h.assert(m.timed.length >= 3, 'timed puzzle barriers');
+  var ring = m.portals.filter(function (p) { return p.group === '1'; });
+  h.assert(ring.length === 3, 'a three-portal ring');
+  h.assert(lv6.links.a.indexOf('timers') >= 0, 'switch A also flips the timers');
+});
+
+h.test('level 6: every gate, both switches, the timers and the portals change the best route', function () {
+  var par = solver.solve(lv6).length;
+  [['door A', /A/g], ['door B', /B/g], ['key gate', /L/g], ['timed barriers', /t/g]].forEach(function (c) {
+    var r = solver.solve(variant6(function (l) { sub6(l, c[1], '.'); }));
+    h.assert(r && r.length < par, c[0] + ' costs steps (' + (r && r.length) + ' vs ' + par + ')');
+  });
+  var noPortals = solver.solve(variant6(function (l) { sub6(l, /[1-6]/g, '.'); }));
+  h.assert(!noPortals || noPortals.length > par, 'portals are shortcuts');
+  var noLink = solver.solve(variant6(function (l) { l.links = {}; }));
+  h.assert(!noLink || noLink.length !== par, 'the A-timers link matters');
+});
+
+h.test('level 6: the move limit leaves only a small margin over par', function () {
+  h.assert(lv6.moveLimit > lv6.par && lv6.moveLimit - lv6.par <= 15, 'limit ' + lv6.moveLimit + ' vs par ' + lv6.par);
+  h.assert(!solver.solve(variant6(function (l) { l.moveLimit = l.par - 1; })), 'par-1 is impossible');
+});
+
 process.exitCode = h.run();
