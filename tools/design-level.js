@@ -29,6 +29,13 @@ var PROFILES = {
     parMin: 45, parMax: 90,
     matters: ['portals', 'vanish', 'timed', 'door', 'link']
   },
+  7: {
+    cols: 19, rows: 11, braid: 0.1, fairies: 4, crystals: 4, barriers: 1, barrierNeed: 3, portals: [2, 2], vanish: 2, timed: 2, keys: 1,
+    movers: 1, moverKind: 'thorn', hidden: 1,
+    switches: [{ id: 'a', doors: 2 }], links: { a: ['timers'] }, timedCfg: { period: 3, open: false },
+    parMin: 70, parMax: 130,
+    matters: ['portals', 'vanish', 'timed', 'doorA', 'lock', 'link', 'barrier', 'movers', 'hidden']
+  },
   6: {
     cols: 19, rows: 11, braid: 0.12, fairies: 3, crystals: 4, portals: [3, 2], vanish: 0, timed: 3, keys: 1,
     switches: [{ id: 'a', doors: 2 }, { id: 'b', doors: 2 }], links: { a: ['timers'] }, timedCfg: { period: 3, open: false },
@@ -88,6 +95,18 @@ function build(profile, seed) {
   for (i = 0; i < (profile.keys || 0); i++) {
     var ky = take(dead()); var lk = take(corridors()); if (!ky || !lk) return null; put(ky, 'k'); put(lk, 'L');
   }
+  for (i = 0; i < (profile.barriers || 0); i++) { var bx = take(corridors()); if (!bx) return null; put(bx, 'X'); }
+  for (i = 0; i < (profile.hidden || 0); i++) {
+    var bridges = [];
+    for (var hy = 1; hy < profile.rows - 1; hy++) for (var hx = 1; hx < profile.cols - 1; hx++) {
+      if (grid[hy][hx] !== '#') continue;
+      var hz = open(hx - 1, hy) && open(hx + 1, hy) && !open(hx, hy - 1) && !open(hx, hy + 1);
+      var vt = open(hx, hy - 1) && open(hx, hy + 1) && !open(hx - 1, hy) && !open(hx + 1, hy);
+      if ((hz || vt) && !used[hx + ',' + hy]) bridges.push({ x: hx, y: hy });
+    }
+    if (!bridges.length) return null;
+    var br = bridges[Math.floor(rand() * bridges.length)]; used[br.x + ',' + br.y] = true; grid[br.y][br.x] = 'h';
+  }
   var movers = [];
   for (i = 0; i < (profile.movers || 0); i++) {
     var runs = [];
@@ -101,7 +120,7 @@ function build(profile, seed) {
     if (!runs.length) return null;
     var run = runs[Math.floor(rand() * runs.length)];
     run.forEach(function (c) { used[c[0] + ',' + c[1]] = true; });
-    movers.push({ path: run, start: Math.floor(rand() * 3), dir: rand() < 0.5 ? 1 : -1, kind: 'shade' });
+    movers.push({ path: run, start: Math.floor(rand() * 3), dir: rand() < 0.5 ? 1 : -1, kind: profile.moverKind || 'shade' });
   }
   profile._movers = movers;
   for (i = 0; i < (profile.crystals || 0); i++) { var cr = take(free()); if (!cr) return null; put(cr, '*'); }
@@ -148,13 +167,16 @@ function evaluateEnergy(profile, grid) {
   return ok ? { par: r.length, why: why, level: final, solution: r } : null;
 }
 
+var failCounts = {}, inRange = 0;
 function evaluate(profile, grid) {
   if (profile.energyMode) return evaluateEnergy(profile, grid);
-  var level = { theme: 'cave', grid: grid, timed: profile.timedCfg, links: profile.links };
+  var level = { theme: 'cave', grid: grid, timed: profile.timedCfg, links: profile.links, movers: profile._movers || [], barrierNeed: profile.barrierNeed };
   if (!FR.Maze.validate(level).ok) return null;
   var base = solver.solve(level, { maxDepth: profile.parMax + 10 });
+  if (process.env.DEBUG_PAR) console.log('par', base ? base.length : 'none');
   if (!base || base.length < profile.parMin || base.length > profile.parMax) return null;
   var par = base.length, why = {};
+  inRange++;
   var res = {
     portals: variant(level, function (l) { sub(l, /[1-6]/g, '.'); }),
     vanish: variant(level, function (l) { sub(l, /v/g, '.'); }),
@@ -163,16 +185,19 @@ function evaluate(profile, grid) {
     doorA: variant(level, function (l) { sub(l, /A/g, '.'); }),
     doorB: variant(level, function (l) { sub(l, /B/g, '.'); }),
     lock: variant(level, function (l) { sub(l, /L/g, '.'); }),
-    link: variant(level, function (l) { l.links = {}; })
+    link: variant(level, function (l) { l.links = {}; }),
+    barrier: variant(level, function (l) { sub(l, /X/g, '.'); }),
+    movers: variant(level, function (l) { l.movers = []; }),
+    hidden: variant(level, function (l) { sub(l, /h/g, '#'); })
   };
   var ok = true;
   profile.matters.forEach(function (k) {
     var r = solver.solve(res[k], { maxDepth: profile.parMax + 10 });
     var other = r ? r.length : Infinity;
     // portals are shortcuts (removing them makes it longer); obstacles make it longer than without them
-    var matters = k === 'portals' ? other > par : (k === 'link' ? other !== par : other < par);
+    var matters = (k === 'portals' || k === 'hidden') ? other > par : (k === 'link' ? other !== par : other < par);
     why[k] = other === Infinity ? 'x' : other;
-    if (!matters) ok = false;
+    if (!matters) { ok = false; failCounts[k] = (failCounts[k] || 0) + 1; }
   });
   return ok ? { par: par, why: why, level: level, solution: base } : null;
 }
@@ -190,6 +215,7 @@ for (var s = seed0; s < seed0 + tries; s++) {
   r.seed = s;
   if (!best || Math.abs(r.par - (profile.parMin + profile.parMax) / 2) < Math.abs(best.par - (profile.parMin + profile.parMax) / 2)) best = r;
 }
+console.log('in par range: ' + inRange + ' failures per rule ' + JSON.stringify(failCounts));
 console.log('tested ' + tested + ' candidates, ' + good + ' satisfied every rule');
 if (best) {
   console.log('best seed ' + best.seed + ' par ' + best.par + ' (without each mechanic: ' + JSON.stringify(best.why) + ')');

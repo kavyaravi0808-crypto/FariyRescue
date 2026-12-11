@@ -184,6 +184,42 @@
         '#tE.Lt#..2..#...Ft#',
         '###################'
       ]
+    },
+
+    /* ---------------------------------------------------------------- 7 */
+    {
+      id: 7, name: 'Ultimate Fairy Rescue', difficulty: 'final', theme: 'castle',
+      story: 'The Castle of Light holds the last four fairies. Every magic you have learned guards its halls.',
+      energy: null, moveLimit: 85, hearts: 3, par: 77, barrierNeed: 3,
+      movers: [{ path: [[6, 1], [7, 1], [8, 1]], start: 1, dir: 1, kind: 'thorn' }],
+      timed: { period: 3, open: false },
+      links: { a: ['timers'] },
+      hints: {
+        start: 'The final castle! Barriers, switches, keys, portals, timers, glass bridges, a thorn guardian and secret walls - and just 85 moves.',
+        secret: 'A secret passage! This castle hides one you cannot do without.',
+        teleport: 'Linked portals - the number tells you where you will appear.',
+        vanish: 'Glass bridges break behind you. Choose your order carefully.',
+        timers: 'Violet barriers flip every 3 steps, and the switch flips them again.',
+        moverNear: 'The castle thorn guardian glides one tile per step.',
+        barrierBlocked: 'The crystal barrier wants three crystals. Find them in the halls.',
+        lockBlocked: 'A golden gate. A key waits somewhere in the castle.',
+        key: 'The castle key!',
+        rescue: 'Another fairy freed - the castle glows brighter.',
+        allRescued: 'All fairies are free! Run to the final exit and complete the rescue!'
+      },
+      grid: [
+        '###################',
+        '#P#.......F...1*..#',
+        '#.h.###.###.###.#E#',
+        '#.#.#a#..*A.#...#.#',
+        '#L#.#.#######.###.#',
+        '#.....#...#..2#...#',
+        '#.###.#F#v#.###.###',
+        '#..*#X.F#F.*#.#.A.#',
+        '###t#######.#.###t#',
+        '#k......2.1...v...#',
+        '###################'
+      ]
     }
   ];
 })(window.FR = window.FR || {});

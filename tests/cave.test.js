@@ -189,4 +189,48 @@ h.test('level 6: the move limit leaves only a small margin over par', function (
   h.assert(!solver.solve(variant6(function (l) { l.moveLimit = l.par - 1; })), 'par-1 is impossible');
 });
 
+/* ---------------- Level 7 (final) ---------------- */
+var lv7 = FR.Levels[6];
+function variant7(fn) { var l = JSON.parse(JSON.stringify(lv7)); fn(l); return l; }
+function sub7(l, re, to) { l.grid = l.grid.map(function (r) { return r.replace(re, to); }); }
+
+h.test('level 7 includes every mechanic introduced earlier', function () {
+  var m = FR.Maze.parse(lv7);
+  h.eq(m.fairies.length, 4, 'all remaining fairies');
+  h.assert(m.barriers.length >= 1 && lv7.barrierNeed >= 1 && m.crystals.length > lv7.barrierNeed, 'crystal barrier with spare crystals');
+  h.assert(m.switches.length >= 1 && m.doors.length >= 1, 'switch + doors');
+  h.assert(m.keys.length >= 1 && m.locks.length >= 1, 'key + gate');
+  h.assert(m.hidden.length >= 1, 'secret passage');
+  h.assert(m.portals.length >= 4, 'portals');
+  h.assert(m.timed.length >= 1 && lv7.links.a.indexOf('timers') >= 0, 'timers linked to a switch');
+  h.assert(m.vanish.length >= 1, 'vanishing platforms');
+  h.assert(lv7.movers.length >= 1, 'moving guardian');
+  h.assert(lv7.moveLimit > lv7.par, 'move limit');
+});
+
+h.test('level 7: removing any single mechanic changes the best route (nothing is decoration)', function () {
+  var par = solver.solve(lv7).length;
+  var cases = {
+    'crystal barrier': function (l) { sub7(l, /X/g, '.'); },
+    'door A': function (l) { sub7(l, /A/g, '.'); },
+    'key gate': function (l) { sub7(l, /L/g, '.'); },
+    'timed barriers': function (l) { sub7(l, /t/g, '.'); },
+    'vanishing platforms': function (l) { sub7(l, /v/g, '.'); },
+    'thorn guardian': function (l) { l.movers = []; }
+  };
+  Object.keys(cases).forEach(function (name) {
+    var r = solver.solve(variant7(cases[name]));
+    h.assert(r && r.length < par, name + ' costs steps (' + (r && r.length) + ' vs ' + par + ')');
+  });
+  var noPortals = solver.solve(variant7(function (l) { sub7(l, /[1-6]/g, '.'); }));
+  h.assert(!noPortals || noPortals.length > par, 'portals are shortcuts');
+  h.assert(!solver.solve(variant7(function (l) { sub7(l, /h/g, '#'); })), 'the secret passage is mandatory');
+  var noLink = solver.solve(variant7(function (l) { l.links = {}; }));
+  h.assert(!noLink || noLink.length !== par, 'the switch-timer link matters');
+});
+
+h.test('level 7: par-1 moves is impossible', function () {
+  h.assert(!solver.solve(variant7(function (l) { l.moveLimit = l.par - 1; })));
+});
+
 process.exitCode = h.run();

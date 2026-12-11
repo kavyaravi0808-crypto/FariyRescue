@@ -133,3 +133,13 @@ Newest entries at the bottom. Each entry corresponds to one Git commit.
   only candidates where both door sets, the key gate, the timers, the portals and the A-timers link each change the best
   route. `tests/cave.test.js` re-proves that and checks the margin over par.
 - Temple stone walls with carved glyphs; hints teach the portal ring and switch/timer interaction.
+
+## 17. Level 7 - Ultimate Fairy Rescue
+- The finale combines every mechanic: crystal barrier (3 of 4 crystals needed), switch A with its doors and the timer
+  link, a key gate, a secret passage that is the *only* way through (the level is unsolvable without it), portal pairs,
+  timed barriers, vanishing glass bridges and a thorn guardian, with four fairies and an 85-move limit (par 77).
+- Found with `tools/design-level.js` (profile 7, nine rules). Tests prove the secret passage is mandatory, every other
+  mechanic changes the best route, and that par-1 moves is impossible.
+- Multi-stage structure: the west wing (key, gate and secret), the central halls (barrier, switch, glass bridges) and
+  the east wing (portals, timers, guardian) must be tackled in order; the exit portal opens only after all four fairies.
+- The special victory animation and the MASTER FAIRY RESCUER achievement are wired up in the screens and storage steps.
